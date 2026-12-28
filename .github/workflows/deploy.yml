@@ -17,6 +17,9 @@ permissions: {}
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash # with pipefail
     permissions:
       contents: read
       packages: write
@@ -51,7 +54,15 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - run: docker push "$IMAGE"
+      # GHCR sometimes refuses a push for a moment, for example right after creating the package.
+      - name: Push the image
+        run: |
+          for try in 1 2 3; do
+            docker push "$IMAGE" 2>&1 | tee push.log && exit 0
+            echo "::warning::Push $try failed: $(tail -n 1 push.log)"
+            sleep 5
+          done
+          exit 1
 
   deploy:
     needs: build
