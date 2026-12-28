@@ -1,7 +1,8 @@
+# For running locally only. Production uses a compose file generated on the server.
 services:
   babad:
     build: .
     image: babad-nusantara
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:3000"
     restart: unless-stopped

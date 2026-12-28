@@ -1,0 +1,88 @@
+name: Deploy
+
+# Push to main -> image -> smoke test -> GHCR -> deploy to the server over SSH.
+# Same path as Telisik, without Infisical because the game has no secrets.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time. A running deploy is not cancelled.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Set the image name (GHCR needs lowercase)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_ENV"
+
+      - run: docker build -t "$IMAGE" .
+
+      - name: Start it as the server does and check that it answers
+        run: |
+          set -eu
+          mkdir secrets
+          echo 'NODE_ENV=production' > secrets/app.env
+          docker run -d --name smoke -p 127.0.0.1:3000:3000 \
+            --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+            --tmpfs /tmp --tmpfs /app/.next/cache -v "$PWD/secrets:/run/secrets:ro" \
+            "$IMAGE" node --env-file=/run/secrets/app.env server.js
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/api/health \
+            || { docker logs smoke; exit 1; }
+          curl -fsS http://127.0.0.1:3000/ | cmp - public/index.html
+
+      # v4.8.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: docker push "$IMAGE"
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions: {}
+    steps:
+      - name: Deploy to the server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          KEY_FILE: ${{ runner.temp }}/deploy_key
+          KNOWN_HOSTS_FILE: ${{ runner.temp }}/known_hosts
+        run: |
+          set +x
+          set -eu
+          umask 077
+          for name in DEPLOY_SSH_KEY DEPLOY_HOST DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!name}" ] || { echo "::error::$name is not set in the 'production' environment"; exit 1; }
+          done
+          trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$KEY_FILE"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
+          # The server refuses an empty env file, so it gets one harmless value.
+          # It checks health and rolls back by itself. Its exit code decides this job.
+          echo 'NODE_ENV=production' | ssh -i "$KEY_FILE" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o ConnectTimeout=20 \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" \
+            "deployer@${DEPLOY_HOST}" "deploy babad ${GITHUB_SHA}"
