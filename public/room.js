@@ -203,6 +203,7 @@ const tamu=()=>ROOM&&!ROOM.host;
 let diam=false,asal=null;
 const pilihan=()=>({sel,selB:S.selB,selT:S.selT,tab,placing});
 const perintah=c=>{kirim({t:'cmd',c})};
+kirimPerang=a=>perintah({f:'perang',a});
 const commandAsli=command,placeAsli=place,paintAsli=paint,modalAsli=modal;
 command=(x,y)=>{if(!tamu())return commandAsli(x,y);if(diam)return;asal={f:'command',a:[x,y],...pilihan()};perintah(asal);fx.push({k:'mark',x,y,t:S.time,d:.7,c:'#9fe870'})};
 place=(type,x,y)=>{if(!tamu())return placeAsli(type,x,y);if(diam)return;perintah({f:'place',a:[type,x,y],...pilihan()});if(!LINE.includes(type)){placing=null;panel()}};
@@ -247,7 +248,8 @@ function perintahTamu(dari,c){
    else if(c.f==='paint')paintAsli(...c.a);
    else if(c.f==='acts'){panel();cariTombol($('acts'),c)?.onclick?.()}
    else if(c.f==='box'){diplomacy();cariTombol($('box'),c)?.onclick?.()}
-   else if(c.f==='lari')$('lariBtn')?.onclick?.()};
+   else if(c.f==='lari')$('lariBtn')?.onclick?.();
+   else if(c.f==='perang')perintahPerang(c.a)};
   tangkap=[];
   if(c.f==='jawab'&&c.asal){jalankan(c.asal);const q=tangkap.at(-1);tangkap=[];q?.choices.find(x=>x[0]===c.label)?.[1]?.()}
   else jalankan(c);
