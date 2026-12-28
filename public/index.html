@@ -1309,7 +1309,7 @@ function kawan(a,b){if(a===b)return true;const p=man(a)?a:man(b)?b:null;if(p===n
 /* selama gerbang terbuka, zona Bastion bebas perang */
 const duel=(u,o)=>S.bastion?.buka&&u.side!==o.side&&tentara(u)&&tentara(o)&&diZona(u,3)&&diZona(o,3)&&!kawan(u.side,o.side);
 /* pohon di depan pelataran disingkirkan supaya takhtanya kelihatan */
-function bersihkanBastion(x,y){const jauh=(a,b)=>Math.abs(a-x)>2||Math.abs(b-y)>2;if(S.pois)S.pois=S.pois.filter(p=>jauh(p.x,p.y));if(S.mata)S.mata=S.mata.filter(i=>jauh(i%W,i/W|0));for(let j=-3;j<=5;j++)for(let i=-3;i<=5;i++){const px=x+i,py=y+j;if(!inMap(px,py)||!(Math.abs(i)<=2&&Math.abs(j)<=2||i+j>0&&Math.abs(i-j)<=3))continue;const k=idx(px,py);if(Math.abs(i)<=2&&Math.abs(j)<=2||![3,5,2].includes(S.map[k])){S.map[k]=0;S.amt[k]=0}}}
+function bersihkanBastion(x,y){const jauh=(a,b)=>Math.abs(a-x)>2||Math.abs(b-y)>2;if(S.pois)S.pois=S.pois.filter(p=>jauh(p.x,p.y));if(S.mata)S.mata=S.mata.filter(i=>jauh(i%W,i/W|0));for(let j=-3;j<=5;j++)for(let i=-3;i<=5;i++){const px=x+i,py=y+j;if(!inMap(px,py)||!(Math.abs(i)<=2&&Math.abs(j)<=2||i+j>0&&Math.abs(i-j)<=5))continue;const k=idx(px,py);if(Math.abs(i)<=2&&Math.abs(j)<=2||![3,5,2].includes(S.map[k])){S.map[k]=0;S.amt[k]=0}}}
 function buatBastion(){
  let best=null,nilai=-1e9;
  for(let y=26;y<=46;y++)for(let x=36;x<=60;x++){let ok=true;
