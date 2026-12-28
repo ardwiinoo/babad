@@ -1108,6 +1108,8 @@ function kursiUnit(u){
  let best=KURSI[0],bd=1e9;for(const b of S.blds)if(b.type==='keraton'&&man(b.side)){const m=Math.hypot(b.x-u.x,b.y-u.y);if(m<bd){bd=m;best=b.side}}return best}
 function perKursi(fn){const lihatku=ME;for(const k of KURSI){ME=k;if(ROOM)vis=ROOM.vis[k];fn(k)}ME=lihatku;if(ROOM)vis=ROOM.vis[ME]}
 function step(dt){
+ /* selama Perang Bastion dunia dibekukan: waktu, serangan, saudagar, dan kejadian lain menunggu */
+ if(perangBeku()){bastionTick(dt);return}
  S.time+=dt;
  visT-=dt;const lihat=visT<=0;if(lihat)visT=.3;
  chatter(dt);sawitChat(dt);if(!ROOM)alam(dt);
@@ -1328,7 +1330,7 @@ const bisaIkut=side=>S.units.filter(u=>u.side===side&&u.hp>0&&!u.outsider&&(PRAJ
 const andalan=side=>{const a=bisaIkut(side);return a.filter(u=>HERO[u.type]).concat(a.filter(u=>!HERO[u.type]).slice(0,PR.maks)).map(u=>u.id)};
 const pesertaManusia=()=>(ROOM?KURSI:[ME]).filter(s=>!(ROOM&&S.P[s].kalah));
 function bukaPerang(){
- const b=S.bastion;S.perang={id:S.id++,fase:'daftar',sisa:PR.daftar,pilih:{},komando:{},jurus:{},skor:{},pasukan:[]};
+ const b=S.bastion;S.perang={id:S.id++,jam:0,fase:'daftar',sisa:PR.daftar,pilih:{},komando:{},jurus:{},skor:{},pasukan:[]};
  for(const side of pesertaManusia()){S.perang.pilih[side]=andalan(side);S.perang.komando[side]='takhta'}
  b.buka=true;b.klaim=-1;
  semuaLog('🏯 Perang Bastion dibuka! Daftarkan pasukan andalanmu dalam '+PR.daftar+' detik.');sfx('awas')}
@@ -1356,7 +1358,7 @@ const bulat=v=>Math.round(v*100)/100;
 function tempurTick(dt){
  const P=S.perang,hidup=P.pasukan.filter(u=>u.hp>0),jml={};
  for(const u of hidup)jml[u.side]=(jml[u.side]||0)+1;
- for(const side in jml){if(!man(+side)&&S.sulit!=='santai'&&!P.jurus[side]&&jml[side]<6)P.jurus[side]=S.time+8}
+ for(const side in jml){if(!man(+side)&&S.sulit!=='santai'&&!P.jurus[side]&&jml[side]<6)P.jurus[side]=P.jam+8}
  const terlemah=side=>Object.keys(jml).map(Number).filter(s=>!kawan(side,s)).sort((a,b)=>jml[a]-jml[b])[0];
  const juara=side=>{const c=pesertaManusia().filter(s=>jml[s]&&!kawan(side,s));return c.includes(S.bastion.pemilik)?S.bastion.pemilik:c.sort((a,b)=>jml[b]-jml[a])[0]};
  for(const u of hidup){if(u.hp<=0)continue;
@@ -1367,10 +1369,10 @@ function tempurTick(dt){
   u.cool-=dt;
   let tx=null,ty=null;
   if(o&&m<=rg){if(u.cool<=0){
-     const kali=(BONUS[u.type]?.[o.type]||1)*(P.jurus[u.side]>S.time?1.5:1)*(man(u.side)?1:sulit().arena),dmg=d.atk*(1+.2*(u.lvl-1))*kali;
-     const kena=t=>{if(t.hp<=0)return;t.hp=bulat(t.hp-(t===o?dmg:dmg*.5));t.hurtT=S.time;if(t.hp<=0){t.hp=0;P.skor[u.side]=(P.skor[u.side]||0)+3;const st=S.stat||(S.stat={});(st[u.side]||(st[u.side]={kill:0})).kill++}};
+     const kali=(BONUS[u.type]?.[o.type]||1)*(P.jurus[u.side]>P.jam?1.5:1)*(man(u.side)?1:sulit().arena),dmg=d.atk*(1+.2*(u.lvl-1))*kali;
+     const kena=t=>{if(t.hp<=0)return;t.hp=bulat(t.hp-(t===o?dmg:dmg*.5));t.hurtT=P.jam;if(t.hp<=0){t.hp=0;P.skor[u.side]=(P.skor[u.side]||0)+3;const st=S.stat||(S.stat={});(st[u.side]||(st[u.side]={kill:0})).kill++}};
      kena(o);if(ART[u.type])for(const e of hidup)if(e!==o&&!kawan(u.side,e.side)&&Math.hypot(e.x-o.x,e.y-o.y)<1.3)kena(e);
-     u.cool=d.cd||1;u.hitT=S.time;u.ax=bulat(o.x);u.ay=bulat(o.y)}}
+     u.cool=d.cd||1;u.hitT=P.jam;u.ax=bulat(o.x);u.ay=bulat(o.y)}}
   else if(o&&(m<3.5||k==='lemah'||k==='juara')){tx=o.x;ty=o.y}
   else if(pos){tx=u.rx;ty=u.ry}
   else if(Math.hypot(u.x,u.y)>PR.takhta*.7){tx=Math.cos(sudut)*1.4;ty=Math.sin(sudut)*1.4}
@@ -1394,10 +1396,11 @@ function akhirPerang(){
  /* yang tumbang di arena tidak mati, hanya terluka */
  for(const a of P.pasukan)if(a.hp<=0&&a.asal){const u=byId(a.asal);if(u)u.hp=Math.min(u.hp,Math.ceil(maxHp(u)*.25))}
  if(juara!==undefined){b.pemilik=juara;const st=S.stat||(S.stat={});(st[juara]||(st[juara]={kill:0})).takhta=(st[juara].takhta||0)+1;semuaLog('👑 '+namaSisi(juara)+' menjadi MAHARAJA dengan '+Math.round(P.skor[juara])+' poin!');sfx('menang')}
- P.fase='selesai';P.sisa=15;P.urut=urut;b.buka=false;b.klaim=-1;b.waktu=S.time+BT.jeda}
+ P.fase='selesai';P.sisa=8;P.urut=urut;b.buka=false;b.klaim=-1;b.waktu=S.time+BT.jeda}
+const perangBeku=()=>!!S.perang&&(!!ROOM||perangTutup!==S.perang.id);
 function bastionTick(dt){
  if(!S.bastion)buatBastion();const b=S.bastion,P=S.perang;
- if(P){P.sisa-=dt;
+ if(P){P.sisa-=dt;P.jam=(P.jam||0)+dt;
   if(P.fase==='daftar'){if(P.sisa<=0)masukArena()}else if(P.fase==='tempur')tempurTick(dt);else if(P.sisa<=0)S.perang=null;
   return}
  if(b.buka){b.buka=false;b.waktu=S.time+30;pulangEkspedisi()}
@@ -1410,13 +1413,13 @@ function perintahPerang(a){
  if(apa==='sulit'){if((!ROOM||ME===ROOM.aku)&&SULIT[nilai])S.sulit=nilai;return}
  if(!P)return;
  if(apa==='komando'&&['takhta','bertahan','lemah'].includes(nilai))P.komando[ME]=nilai;
- else if(apa==='jurus'&&P.fase==='tempur'&&!P.jurus[ME]){P.jurus[ME]=S.time+8;log('🔥 Amuk! Seranganmu +50% selama 8 detik.')}
+ else if(apa==='jurus'&&P.fase==='tempur'&&!P.jurus[ME]){P.jurus[ME]=P.jam+8;log('🔥 Amuk! Seranganmu +50% selama 8 detik.')}
  else if(P.fase==='daftar'){const pilih=(P.pilih[ME]||[]).filter(id=>byId(id)?.side===ME);
   if(apa==='auto')P.pilih[ME]=andalan(ME);
   else if(apa==='kurang'){const c=pilih.map(byId).filter(u=>u.type===nilai).sort((x,y)=>bobot(x)-bobot(y))[0];P.pilih[ME]=pilih.filter(id=>id!==c?.id)}
   else if(apa==='tambah'){const c=bisaIkut(ME).find(u=>u.type===nilai&&!pilih.includes(u.id));if(c&&(HERO[c.type]||pilih.filter(id=>!HERO[byId(id).type]).length<PR.maks))P.pilih[ME]=[...pilih,c.id]}}}
 /* ---------- jendela perang ---------- */
-let perangTutup=0,perangSig='',perangPos=new Map(),perangWaktu=0;
+let perangTutup=0,perangSig='',perangPos=new Map(),perangWaktu=0,perangJam=0;
 function perangUI(){
  let el=$('perang');const P=S.perang;
  if(!P||perangTutup===P.id){if(el)el.style.display='none';return}
@@ -1445,11 +1448,13 @@ function perangUI(){
    if(P.fase==='tempur')btn('🔥 Amuk (1×)',()=>aksiPerang(['jurus']),!!P.jurus[ME]||!P.pasukan.some(u=>u.side===ME))}
   garis();
   if(tuan&&P.fase==='daftar')for(const k in SULIT)btn('AI '+SULIT[k].n,()=>aksiPerang(['sulit',k]),false,(S.sulit||'normal')===k);
-  btn('✕ Tutup',()=>{perangTutup=S.perang.id})}
+  btn(ROOM?'✕ Tutup':'✕ Tutup (dunia jalan lagi)',()=>{perangTutup=S.perang.id});
+  const ket=document.createElement('div');ket.style.cssText='width:100%;text-align:center;color:#c9b58a';ket.textContent='⏸ Dunia dijeda selama perang: tidak ada serangan, saudagar, atau kejadian lain.';tombol.append(ket)}
  gambarArena(kanvas)}
 function gambarArena(kanvas){
  const P=S.perang,b=S.bastion,utama=g,c=kanvas.getContext('2d'),dt=Math.min(.1,Math.max(0,(performance.now()-perangWaktu)/1000));perangWaktu=performance.now();
- g=c;rataTanah=true;
+ g=c;rataTanah=true;const waktuDunia=S.time;
+ perangJam=Math.abs(perangJam+dt-P.jam)>.4?P.jam:perangJam+dt;S.time=perangJam;
  try{
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,660,420);g.fillStyle='#14100c';g.fillRect(0,0,660,420);
   const [cx,cy]=iso(b.x,b.y),Zk=.66;g.setTransform(Zk,0,0,Zk,330-cx*Zk,235-cy*Zk);
@@ -1467,7 +1472,7 @@ function gambarArena(kanvas){
      if(U[a.type].rg>2&&S.time-a.hitT<.2){const [x2,y2]=iso(v.ax,v.ay);seg(x,y-22,x2,y2-14,2,'#f6e6b0')}
      if(P.jurus[a.side]>S.time)oval('rgba(255,90,30,.28)',x,y-18,13,22)}])}
   items.sort((p,q)=>p[0]-q[0]);for(const it of items)it[1]();
- }finally{g=utama;rataTanah=false}}
+ }finally{g=utama;rataTanah=false;S.time=waktuDunia}}
 /* upeti takhta */
 function takhtaTick(dt){if(S.bastion?.pemilik===ME){S.res.emas+=.8*dt;S.res.beras+=.8*dt}}
 /* ---------- papan peringkat ---------- */
