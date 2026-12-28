@@ -420,7 +420,7 @@ const POI={
  pedati:{n:'Pedati Terguling',d:'Pedati saudagar yang dirampok.',c:{kayu:50,beras:70},num:3},
  harta:{n:'Peti Harta',d:'Peti terkubur. Siapa yang punya?',c:{emas:70},num:3}};
 function putPoi(type,ok,hidden){
- const free=(x,y)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const px=x+a,py=y+b;if(!inMap(px,py)||S.map[idx(px,py)]||S.road[idx(px,py)]||HILL_AT(px,py)||bAt(px,py))return false}return true};
+ const free=(x,y)=>{for(let b=-1;b<=1;b++)for(let a=-1;a<=1;a++){const px=x+a,py=y+b;if(!inMap(px,py)||S.map[idx(px,py)]||S.road[idx(px,py)]||HILL_AT(px,py)||bAt(px,py)||diAtasBastion(px,py))return false}return true};
  const wet=(x,y)=>{for(let b=-3;b<=3;b++)for(let a=-3;a<=3;a++)if(inMap(x+a,y+b)&&S.map[idx(x+a,y+b)]===3)return true;return false};
  for(let t=0;t<1500;t++){const x=2+Math.random()*(W-4)|0,y=2+Math.random()*(H-4)|0;
   if(!ok(x,y)||!free(x,y)||type==='karam'&&t<1200&&!wet(x,y)||hidden&&vis[idx(x,y)]||S.pois.some(p=>Math.hypot(p.x-x,p.y-y)<8)||S.units.some(u=>Math.hypot(u.x-x,u.y-y)<2))continue;
@@ -1309,7 +1309,7 @@ function kawan(a,b){if(a===b)return true;const p=man(a)?a:man(b)?b:null;if(p===n
 /* selama gerbang terbuka, zona Bastion bebas perang */
 const duel=(u,o)=>S.bastion?.buka&&u.side!==o.side&&tentara(u)&&tentara(o)&&diZona(u,3)&&diZona(o,3)&&!kawan(u.side,o.side);
 /* pohon di depan pelataran disingkirkan supaya takhtanya kelihatan */
-function bersihkanBastion(x,y){for(let j=-3;j<=5;j++)for(let i=-3;i<=5;i++){const px=x+i,py=y+j;if(!inMap(px,py)||!(Math.abs(i)<=2&&Math.abs(j)<=2||i+j>0&&Math.abs(i-j)<=3))continue;const k=idx(px,py);if(Math.abs(i)<=2&&Math.abs(j)<=2||![3,5,2].includes(S.map[k])){S.map[k]=0;S.amt[k]=0}}}
+function bersihkanBastion(x,y){const jauh=(a,b)=>Math.abs(a-x)>2||Math.abs(b-y)>2;if(S.pois)S.pois=S.pois.filter(p=>jauh(p.x,p.y));if(S.mata)S.mata=S.mata.filter(i=>jauh(i%W,i/W|0));for(let j=-3;j<=5;j++)for(let i=-3;i<=5;i++){const px=x+i,py=y+j;if(!inMap(px,py)||!(Math.abs(i)<=2&&Math.abs(j)<=2||i+j>0&&Math.abs(i-j)<=3))continue;const k=idx(px,py);if(Math.abs(i)<=2&&Math.abs(j)<=2||![3,5,2].includes(S.map[k])){S.map[k]=0;S.amt[k]=0}}}
 function buatBastion(){
  let best=null,nilai=-1e9;
  for(let y=26;y<=46;y++)for(let x=36;x<=60;x++){let ok=true;
@@ -3134,7 +3134,7 @@ function terairi(b){if(!kemarauPanjang()&&mine().some(o=>o.type==='sumur'&&o.don
  return dekatAir(b.x,b.y,kemarauPanjang()?2:4)||(S.mata||[]).some(i=>Math.hypot(i%W-b.x-.5,(i/W|0)-b.y-.5)<=4.5)}
 function tempatMata(dekat){
  const h=SPOT[S.ri];for(let n=0;n<900;n++){const x=dekat?h[0]+(Math.random()*32-16|0):2+Math.random()*(W-4)|0,y=dekat?h[1]+(Math.random()*32-16|0):2+Math.random()*(H-4)|0;
-  if(!inMap(x,y))continue;const i=idx(x,y);if(S.map[i]||HILL[i]||S.road[i]||bAt(x,y)||(dekat&&Math.hypot(x-h[0],y-h[1])<8)||dekatAir(x,y,4)||(S.mata||[]).some(m=>Math.hypot(m%W-x,(m/W|0)-y)<12))continue;
+  if(!inMap(x,y))continue;const i=idx(x,y);if(S.map[i]||HILL[i]||S.road[i]||bAt(x,y)||diAtasBastion(x,y)||(dekat&&Math.hypot(x-h[0],y-h[1])<8)||dekatAir(x,y,4)||(S.mata||[]).some(m=>Math.hypot(m%W-x,(m/W|0)-y)<12))continue;
   if([[1,0],[-1,0],[0,1],[0,-1]].filter(([a,c])=>inMap(x+a,y+c)&&!S.map[idx(x+a,y+c)]).length<3)continue;return i}
  return -1}
 function siapkanMata(){if(S.res.air===undefined)S.res.air=40;if(S.mata)return;S.mata=[];for(let n=0;n<7;n++){const i=tempatMata(n<2);if(i>=0){S.mata.push(i);S.map[i]=15}}}
