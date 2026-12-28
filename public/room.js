@@ -126,7 +126,7 @@ function mulaiDetak(){
 /* ---------- aturan dunia saat main bareng ---------- */
 window.duniaRoom=function(dt){
  if(!(S.time<S.nextSpawn)){S.nextSpawn=S.time+40;for(const [t,[,n]] of Object.entries(PREY))if(S.units.filter(u=>u.type===t).length<n)spawnBeast(t)}
- kembangAI(dt);
+ kembangAI(dt);bastionTick(dt);
  let juara='';perKursi(()=>{if(!S.menang&&!S.kalah&&S.had&&S.kings.every(tunduk)){S.menang=true;juara=S.name}});
  if(juara)perKursi(()=>log('👑 '+juara+' mempersatukan Jawa!'));
  perKursi(side=>{
