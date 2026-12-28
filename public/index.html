@@ -134,15 +134,23 @@ svg .reg:focus{outline:none}.reg:focus-visible .cincin{opacity:1}
 
 <script>
 const $=id=>document.getElementById(id);
-const W=96,H=72,T=32,KEY='babad-v5';
-const SPOT=[[11,12],[16,57],[39,36],[63,13],[65,59],[86,37]];
+const T=32,KEY='babad-v5',RUSA=20,BUAS=21,RAMPOK=22;
+/* pulau baru 128x96; simpanan lama tetap memakai peta 96x72 miliknya */
+let W=128,H=96;
+const DENAH={
+ 128:{spot:[[14,14],[16,80],[42,48],[64,14],[66,82],[100,48],[112,14],[14,47],[112,82]],sungai:[28,53,89,117]},
+ 96:{spot:[[11,12],[16,57],[39,36],[63,13],[65,59],[86,37]],sungai:[27,51,76]}};
+const SPOT=DENAH[128].spot.map(a=>[...a]);
 const REG=[
  {n:'Banten',x:110,y:110,d:'Pelabuhan ramai. Bonus: +80 emas.',b:{emas:80},f:.14},
  {n:'Pajajaran',x:250,y:165,d:'Pegunungan Sunda berhutan lebat. Bonus: +120 kayu.',b:{kayu:120},f:.24},
  {n:'Mataram',x:520,y:215,d:'Tanah subur. Bonus: +120 beras.',b:{beras:120},f:.16},
  {n:'Kediri',x:660,y:225,d:'Lembah Brantas. Bonus: +60 kayu dan +60 beras.',b:{kayu:60,beras:60},f:.18},
- {n:'Majapahit',x:750,y:200,d:'Pusat niaga timur. Bonus: +50 emas dan +50 beras.',b:{emas:50,beras:50},f:.16},
- {n:'Blambangan',x:910,y:270,d:'Ujung timur, jauh dari pusat. Bonus: +80 kayu dan +40 emas.',b:{kayu:80,emas:40},f:.2}];
+ {n:'Majapahit',x:748,y:172,d:'Pusat niaga timur. Bonus: +50 emas dan +50 beras.',b:{emas:50,beras:50},f:.16},
+ {n:'Blambangan',x:932,y:244,d:'Ujung timur, jauh dari pusat. Bonus: +80 kayu dan +40 emas.',b:{kayu:80,emas:40},f:.2},
+ {n:'Demak',x:505,y:128,d:'Bandar santri di pesisir utara. Bonus: +60 emas dan +60 kayu.',b:{emas:60,kayu:60},f:.14},
+ {n:'Galuh',x:372,y:222,d:'Lembah hijau di hulu Citanduy. Bonus: +80 beras dan +60 batu.',b:{beras:80,batu:60},f:.22},
+ {n:'Singhasari',x:812,y:282,d:'Dataran tinggi para ksatria. Bonus: +80 batu dan +40 emas.',b:{batu:80,emas:40},f:.18}];
 /* ciri khas tiap kerajaan (urutan sama dengan REG); gaya terinspirasi, bukan rekonstruksi sejarah */
 const STYLES=[
  {c:'#1f7a5a',atap:'tajug',tint:'rgba(20,60,70,.35)',wall:['batu','rgba(245,240,225,.72)'],head:'peci',blade:'golok',nb:'Golok',tip:'trisula',ciri:'atap tumpang, tembok putih, menara. Pedang: golok'},
@@ -150,12 +158,15 @@ const STYLES=[
  {c:'#8a5a14',atap:'joglo',tint:'rgba(60,25,5,.42)',wall:['kayu','rgba(50,20,0,.18)'],head:'blangkon',blade:'keris',nb:'Keris',tip:'umbai',ciri:'atap joglo, beringin kembar. Pedang: keris'},
  {c:'#6d3a8c',atap:'limasan',tint:'rgba(90,40,10,.12)',wall:['batu','rgba(90,80,70,.2)'],head:'jamang',blade:'gada',nb:'Gada',tip:'trisula',ciri:'atap limasan, tembok batu, arca garuda. Senjata: gada dan trisula'},
  {c:'#b3261e',atap:'surya',tint:'rgba(150,30,10,.22)',wall:['bata','rgba(150,30,0,.14)'],head:'merahputih',blade:'pedang',nb:'Pedang Surya',tip:'panji',ciri:'bata merah, candi bentar, lambang surya. Pedang: pedang surya'},
- {c:'#1f1f24',atap:'meru',tint:'rgba(8,8,10,.76)',wall:['batu','rgba(190,160,110,.34)'],head:'udeng',blade:'klewang',nb:'Klewang',tip:'kait',ciri:'atap meru bertingkat, umbul-umbul. Pedang: klewang'}];
+ {c:'#1f1f24',atap:'meru',tint:'rgba(8,8,10,.76)',wall:['batu','rgba(190,160,110,.34)'],head:'udeng',blade:'klewang',nb:'Klewang',tip:'kait',ciri:'atap meru bertingkat, umbul-umbul. Pedang: klewang'},
+ {c:'#0f8a8a',atap:'tajug',orn:0,tint:'rgba(0,70,70,.3)',wall:['bata','rgba(245,240,225,.55)'],head:'peci',blade:'klewang',nb:'Klewang Demak',tip:'panji',ciri:'atap tumpang, bata putih, menara. Pedang: klewang'},
+ {c:'#c8641e',atap:'julang',orn:2,tint:'rgba(80,35,0,.3)',wall:['kayu','rgba(200,120,40,.25)'],head:'iket',blade:'kujang',nb:'Kujang Kembar',tip:'daun',ciri:'atap julang, dinding kayu jati, beringin kembar. Pedang: kujang'},
+ {c:'#c94f8c',atap:'meru',orn:3,tint:'rgba(70,20,50,.3)',wall:['batu','rgba(120,70,100,.22)'],head:'jamang',blade:'keris',nb:'Keris Gandring',tip:'trisula',ciri:'atap meru, batu andesit, arca garuda. Pedang: keris'}];
 let STY=null;
 /* kursi pemain: mode lawan AI hanya punya kursi 0. ME = kursi yang sedang diproses atau dilihat */
 let ME=0,KURSI=[0],ROOM=null;
 const man=s=>KURSI.includes(s),eraDari=s=>S.P?S.P[s].era:S.era;
-const styleOf=side=>!S?null:side===0?STYLES[S.ri]:side>=1&&side<=6?STYLES[side-1]:null;
+const styleOf=side=>!S?null:side===0?STYLES[S.ri]:side>=1&&side<=REG.length?STYLES[side-1]:null;
 REG.forEach((r,i)=>r.d+=' Ciri: '+STYLES[i].ciri+'.');
 const B={
  keraton:{n:'Keraton',s:3,hp:900,c:{kayu:100},t:'Pusat kerajaan. Melatih warga.'},
@@ -253,7 +264,7 @@ let jawaDihias=false;
 /* dihias saat pertama tampil: ukuran daratan baru bisa dibaca setelah layarnya terlihat */
 const hiasJawa=()=>jawaDihias||(jawaDihias=true,decorate($('petaJawa'),{seed:11,size:[1000,380],fill:'#6f9446',peaks:8,pr:24,trees:130,fields:14,rose:[935,75],boats:[[170,330],[800,80]],avoid:REG,
  rivers:['M300 92q20 50-5 90t15 110','M560 125q-25 55 8 90t-10 68','M850 205q-60 10-90 45t-30 48']}));
-const WARNA=['#c4432f','#2f7a4a','#c58a1c','#7a4a9a','#b8332f','#2f66a8'];
+const WARNA=['#c4432f','#2f7a4a','#c58a1c','#7a4a9a','#b8332f','#2f66a8','#0f8a8a','#c8641e','#c94f8c'];
 $('regs').innerHTML=REG.map((r,i)=>`<g class="reg" data-i="${i}" transform="translate(${r.x} ${r.y})" tabindex="0" role="button" aria-label="${r.n}"><g class="isi"><circle r="30" fill="#0000"/><ellipse class="alas" cy="12" rx="24" ry="8"/><ellipse class="cincin" cy="10" rx="31" ry="13"/>
  <path d="M-17 12V-3h6v4h4v-4h14v4h4v-4h6v15z" fill="#e9d9ae" stroke="#4a2c14" stroke-width="1.5"/><path d="M-5 12V6q5-7 10 0v6z" fill="#4a2c14"/><path d="M-13-3L0-13 13-3z" fill="#9a4526" stroke="#4a2c14"/>
  <path d="M0-12v-19" stroke="#4a2c14" stroke-width="2"/><path d="M1-31q9-3 18 2q-8 3-18 9z" fill="${WARNA[i]}" stroke="#ffe29a"/><text y="34">${r.n}</text></g></g>`).join('');
@@ -268,29 +279,29 @@ $('start').onclick=()=>newGame(region,$('kname').value.trim()||'Kerajaanku');
 const idx=(x,y)=>y*W+x;
 const inMap=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 function genMap(ri){
- const M=S.map,A=S.amt,rnd=n=>Math.random()*n|0;
+ const M=S.map,A=S.amt,rnd=n=>Math.random()*n|0,luas=W*H/6912,kali=n=>Math.round(n*luas);
  const set=(x,y,t,a=0)=>{if(inMap(x,y)){M[idx(x,y)]=t;A[idx(x,y)]=a}};
  const blob=(cx,cy,n,t,amt)=>{let x=cx,y=cy;for(let i=0;i<n;i++){if(inMap(x,y)&&!M[idx(x,y)])set(x,y,t,amt?amt+rnd(amt):0);if(Math.random()<.25){x=cx;y=cy}x+=rnd(3)-1;y+=rnd(3)-1}};
  for(let i=0;i<W*H;i++){M.push(0);A.push(0)}
  /* gunung raksasa dibuat lebih dulu, sungai dan hutan menyesuaikan */
  S.mounts=[];
- for(const [want,min,hpx] of [[14,11,21],[8,6,18],[8,6,18]]){
+ for(const [want,min,hpx] of [[14,11,21],[8,6,18],[8,6,18],[8,6,18],[8,6,18]]){
   for(let r=want;r>=min;r--){let best=null,bs=-1;
    for(let n=0;n<700;n++){const cx=r*.8+Math.random()*(W-r*1.6),cy=r*.8+Math.random()*(H-r*1.6),gap=Math.min(...SPOT.map(([a,b])=>Math.hypot(a-cx,b-cy)))-r-8;
     if(gap<0||S.mounts.some(m=>Math.hypot(m.x-cx,m.y-cy)<m.r+r+2))continue;const sc=Math.random()*6+Math.min(gap,4);if(sc>bs){bs=sc;best=[cx,cy]}}
    if(best){S.mounts.push({x:best[0],y:best[1],r,h:Math.round(r*hpx),big:1,seed:rnd(1e6)});break}}}
  for(const m of S.mounts)for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=slopeD(m,x+.5,y+.5);if(d<1.02)M[idx(x,y)]=d<CLIMB?13:12}
  /* sungai berkelok dengan penyeberangan dangkal */
- for(const bx of [27,51,76]){const ph=Math.random()*7,amp=2+Math.random()*3;let ford=4+rnd(8);
+ for(const bx of DENAH[W].sungai){const ph=Math.random()*7,amp=2+Math.random()*3;let ford=4+rnd(8);
   for(let y=0;y<H;y++){const x=Math.round(bx+Math.sin(y/7+ph)*amp+Math.sin(y/3+ph)),t=y>=ford&&y<ford+3?5:3;if(y>=ford+3)ford+=16+rnd(8);for(let d=-1;d<=1;d++)if(inMap(x+d,y)&&M[idx(x+d,y)]<12)set(x+d,y,t)}}
- for(let i=0;i<4;i++)blob(rnd(W),rnd(H),50,3);
- for(let i=0;i<110;i++)blob(rnd(W),rnd(H),12+rnd(25)+REG[ri].f*60,1,60);
- for(const [t,n,size,a] of [[2,14,7,80],[4,14,8,80],[7,16,6,50]])for(let i=0;i<n;i++)blob(3+rnd(W-6),3+rnd(H-6),size,t,a);
+ for(let i=0;i<kali(4);i++)blob(rnd(W),rnd(H),50,3);
+ for(let i=0;i<kali(110);i++)blob(rnd(W),rnd(H),12+rnd(25)+REG[ri].f*60,1,60);
+ for(const [t,n,size,a] of [[2,14,7,80],[4,14,8,80],[7,16,6,50]])for(let i=0;i<kali(n);i++)blob(3+rnd(W-6),3+rnd(H-6),size,t,a);
  /* lahan kosong di tiap pusat kerajaan */
- for(let i=0;i<70;i++)blob(rnd(W),rnd(H),14+rnd(18),8);
- for(let i=0;i<24;i++)blob(rnd(W),rnd(H),7,9,50);
- for(let i=0;i<22;i++)blob(rnd(W),rnd(H),10,10,60);
- for(let i=0;i<14;i++)blob(rnd(W),rnd(H),1,11);
+ for(let i=0;i<kali(70);i++)blob(rnd(W),rnd(H),14+rnd(18),8);
+ for(let i=0;i<kali(24);i++)blob(rnd(W),rnd(H),7,9,50);
+ for(let i=0;i<kali(22);i++)blob(rnd(W),rnd(H),10,10,60);
+ for(let i=0;i<kali(14);i++)blob(rnd(W),rnd(H),1,11);
  for(const [cx,cy] of SPOT)for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++)if(Math.hypot(x,y)<7.5)set(cx+x,cy+y,0);
  /* jalur setapak supaya semua kerajaan bisa dicapai */
  const [hx,hy]=SPOT[2],trail=new Set();
@@ -305,7 +316,8 @@ function genMap(ri){
 }
 function addBld(type,x,y,side,done){const b={id:S.id++,type,x,y,side,hp:B[type].hp,done,prog:done?1:0,queue:[],qt:0,cool:0};S.blds.push(b);return b}
 function newGame(ri,name){
- S={name,ri,time:0,id:1,era:0,speed:1,res:{gabah:0,beras:150,kayu:250,emas:40,batu:50},map:[],amt:[],seen:new Array(W*H).fill(0),road:new Array(W*H).fill(0),visitor:null,units:[],blds:[],log:[],nextEvent:100,nextRaid:330,had:false,over:false};
+ ukuran(128);
+ S={v:2,name,ri,time:0,id:1,era:0,speed:1,res:{gabah:0,beras:150,kayu:250,emas:40,batu:50},map:[],amt:[],seen:new Array(W*H).fill(0),road:new Array(W*H).fill(0),visitor:null,units:[],blds:[],log:[],nextEvent:100,nextRaid:330,had:false,over:false};
  genMap(ri);
  for(const k in REG[ri].b)S.res[k]+=REG[ri].b[k];
  const [px,py]=SPOT[ri];
@@ -315,27 +327,28 @@ function newGame(ri,name){
  for(const k of S.kings){const [x,y]=SPOT[k.i],side=k.i+1;
   addBld('keraton',x-1,y-1,side,true);addBld('rumah',x-5,y,side,true);addBld('rumah',x+1,y-5,side,true);addBld('menara',x+3,y+2,side,true);
   for(let i=0;i<4;i++){const u=addUnit(i===3?'panah':'tombak',x-2+i,y+3,side);u.home=[x-2+i,y+3]}}
- for(let n=0,t=0;n<9&&t<600;t++){const x=4+Math.random()*(W-8)|0,y=4+Math.random()*(H-8)|0;
-  if(SPOT.some(([a,b])=>Math.hypot(a-x,b-y)<15)||!walk(x,y)||!walk(x+1,y))continue;n++;for(let i=0;i<2;i++){const u=addUnit('tombak',x+i,y,9);u.home=[x+i,y];u.hp=55}}
- vis.fill(0);for(const [t,[,n]] of Object.entries(PREY))for(let i=0;i<n;i++)spawnBeast(t);
+ for(let n=0,t=0;n<16&&t<900;t++){const x=4+Math.random()*(W-8)|0,y=4+Math.random()*(H-8)|0;
+  if(SPOT.some(([a,b])=>Math.hypot(a-x,b-y)<15)||!walk(x,y)||!walk(x+1,y))continue;n++;for(let i=0;i<2;i++){const u=addUnit('tombak',x+i,y,RAMPOK);u.home=[x+i,y];u.hp=55}}
+ vis.fill(0);for(const [t,[,n]] of Object.entries(PREY))for(let i=0;i<Math.round(n*W*H/6912);i++)spawnBeast(t);
  sel=[];placing=null;S.selB=0;S.selT=-1;
  log('Dirikan Keraton, lalu jelajahi peta.');
  begin();
 }
 /* ---------- pihak & pandangan ---------- */
 let vis=new Uint8Array(W*H),visT=0;
+function ukuran(w){W=w;H=w===96?72:96;SPOT.splice(0,SPOT.length,...DENAH[w].spot.map(a=>[...a]));vis=new Uint8Array(W*H);siapkanPF()}
 const kingOf=side=>S.kings.find(k=>k.i===side-1);
 const rajaDi=(me,other)=>(S.P?S.P[me].kings:S.kings).find(k=>k.i===other-1);
 /* me=kursi pemain. Antar pemain cukup satu pihak menyatakan perang */
-const lawan=(me,o)=>o>=7&&o<=9||o>0&&o!==me&&(rajaDi(me,o)?.st==='perang'||me>0&&man(o)&&rajaDi(o,me)?.st==='perang');
+const lawan=(me,o)=>o>=RUSA||o>0&&o!==me&&(rajaDi(me,o)?.st==='perang'||me>0&&man(o)&&rajaDi(o,me)?.st==='perang');
 const hostile=side=>lawan(ME,side);
-const foe=(a,b)=>a===b||a===7||b===7?false:a===8||b===8?true:man(a)?lawan(a,b):man(b)?lawan(b,a):!!S.bantuan?.some(s=>s.dari===a&&s.ke===b||s.dari===b&&s.ke===a);
-const beast=u=>u.side===7||u.side===8;
-const PREY={kijang:[7,24],harimau:[8,9],buaya:[8,14]};
+const foe=(a,b)=>a===b||a===RUSA||b===RUSA?false:a===BUAS||b===BUAS?true:man(a)?lawan(a,b):man(b)?lawan(b,a):!!S.bantuan?.some(s=>s.dari===a&&s.ke===b||s.dari===b&&s.ke===a);
+const beast=u=>u.side===RUSA||u.side===BUAS;
+const PREY={kijang:[RUSA,24],harimau:[BUAS,9],buaya:[BUAS,14]};
 /* titik muncul acak, jauh dari pusat kerajaan dan di luar pandangan */
 function spawnBeast(type){
  for(let t=0;t<400;t++){const x=2+Math.random()*(W-4)|0,y=2+Math.random()*(H-4)|0,i=idx(x,y);
-  if(vis[i]||(type==='harimau'&&t<300&&S.map[i]!==8)||SPOT.some(([a,b])=>Math.hypot(a-x,b-y)<13)||(type==='buaya'?!bankWater(x,y)||sekatDi(x,y):!walk(x,y,7)))continue;
+  if(vis[i]||(type==='harimau'&&t<300&&S.map[i]!==8)||SPOT.some(([a,b])=>Math.hypot(a-x,b-y)<13)||(type==='buaya'?!bankWater(x,y)||sekatDi(x,y):!walk(x,y,RUSA)))continue;
   const u=addUnit(type,x,y,PREY[type][0]);u.home=[x,y];u.think=Math.random();return u}}
 const water=(x,y)=>inMap(x,y)&&S.map[idx(x,y)]===3;
 const bankWater=(x,y)=>water(x,y)&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inMap(x+a,y+b)&&S.map[idx(x+a,y+b)]!==3);
@@ -349,7 +362,7 @@ function animal(u,dt){
  }else{
   const fire=S.blds.find(b=>b.type==='unggun'&&!b.ruin&&Math.hypot(b.x+.5-u.x,b.y+.5-u.y)<5);
   if(fire&&u.type==='harimau'&&!u.path.length){goT(u,Math.round(u.x+(u.x-fire.x)*2),Math.round(u.y+(u.y-fire.y)*2))}
-  const croc=u.type==='buaya',o=fire&&!croc?null:near(croc?3.5:5+dark()*2.5,o=>o.side!==8&&(!croc||o.type!=='gajah'&&!aman(o)));
+  const croc=u.type==='buaya',o=fire&&!croc?null:near(croc?3.5:5+dark()*2.5,o=>o.side!==BUAS&&(!croc||o.type!=='gajah'&&!aman(o)));
   if(croc&&o)u.upT=S.time;
   if(o&&Math.hypot(o.x-u.x,o.y-u.y)<=d.rg){u.path=[];if(u.cool<=0){o.hp-=d.atk;o.by=8;u.cool=1;o.hurtT=u.hitT=S.time;u.ax=o.x;u.ay=o.y;fx.push({k:'spark',x:o.x,y:o.y,t:S.time,d:.25})}}
   else if(u.think<=0){u.think=croc?.5:.8;
@@ -450,7 +463,7 @@ function loot(u,dt){
  if(p.p>=1){p.p=0;removePoi(p);const c=POI[p.type].c;for(const k in c)S.res[k]+=c[k];
   const got=Object.entries(c).map(([k,v])=>'+'+v+' '+k).join(' ');fx.push({k:'gain',x:p.x+.5,y:p.y+.5,text:got,t:S.time,d:2.2});log(POI[p.type].n+' dijarah: '+got);u.sayT=-9;react(u,'found');u.job=null;
   if(Math.random()<.3){const beastly=Math.random()<.4;let n=0;
-   for(let t=0;t<60&&n<(beastly?1:2);t++){const x=p.x+(Math.random()*9-4|0),y=p.y+(Math.random()*9-4|0);if(!walk(x,y,9)||Math.hypot(x-p.x,y-p.y)<2)continue;const e=addUnit(beastly?'harimau':'tombak',x,y,beastly?8:9);e.home=[x,y];if(beastly)e.think=0;else e.hp=55;n++}
+   for(let t=0;t<60&&n<(beastly?1:2);t++){const x=p.x+(Math.random()*9-4|0),y=p.y+(Math.random()*9-4|0);if(!walk(x,y,RAMPOK)||Math.hypot(x-p.x,y-p.y)<2)continue;const e=addUnit(beastly?'harimau':'tombak',x,y,beastly?BUAS:RAMPOK);e.home=[x,y];if(beastly)e.think=0;else e.hp=55;n++}
    if(n){log('Awas, jebakan! '+(beastly?'Harimau':'Perampok')+' muncul!');S.alertT=S.time;S.alert=[p.x,p.y]}}}}
 function drawPoi(p){
  const seen=S.seen[idx(p.x,p.y)];if(!seen)return;
@@ -515,7 +528,7 @@ function drawNight(){
  g.drawImage(night,0,0,w/k,h/k);
  g.globalCompositeOperation='lighter';g.globalAlpha=d*.4;for(const [x,y,r,warm] of l)if(warm)g.drawImage(WARM,x-r*.6,y-r*.42,r*1.2,r*.84);g.globalAlpha=1;g.globalCompositeOperation='source-over';
  /* mata binatang buas menyala di kegelapan */
- for(const u of S.units)if(u.side===8&&shown(u)){const [x,y]=onScreen(u),f=anim.get(u)?.f||1,up=u.type==='buaya'?9+7*(anim.get(u)?.r||0):29;for(const e of [17,24])oval('rgba(255,225,70,'+d+')',x+f*(u.type==='buaya'?e-4:e),y-up,1.4,1.4)}
+ for(const u of S.units)if(u.side===BUAS&&shown(u)){const [x,y]=onScreen(u),f=anim.get(u)?.f||1,up=u.type==='buaya'?9+7*(anim.get(u)?.r||0):29;for(const e of [17,24])oval('rgba(255,225,70,'+d+')',x+f*(u.type==='buaya'?e-4:e),y-up,1.4,1.4)}
  /* kunang-kunang */
  for(let i=0;i<22;i++){const x=((i*173+Math.sin(S.time*.5+i)*40-cam.x)%vw+vw)%vw,y=((i*97+Math.cos(S.time*.7+i*2)*30-cam.y)%vh+vh)%vh,a=Math.max(0,Math.sin(S.time*2+i*1.7))*d;oval('rgba(210,255,130,'+a.toFixed(2)+')',x,y,1.3,1.3)}}
 /* ---------- landmark ---------- */
@@ -678,7 +691,7 @@ function scoutTick(u,dt){
  /* sergapan di jalan, hanya jauh dari rumah */
  j.risk+=dt;
  if(j.risk>10){j.risk=0;if(!S.suspect&&S.had&&S.time>S.nextSus-90&&Math.random()<.3&&findSuspects(u))S.nextSus=S.time+150+Math.random()*90;if(!mine().some(b=>distB(u.x,u.y,b)<18)&&Math.random()<.25){const beastly=Math.random()<.4;let n=0;
-   for(let t=0;t<60&&n<(beastly?1:2);t++){const x=u.x+(Math.random()*9-4.5)|0,y=u.y+(Math.random()*9-4.5)|0;if(!walk(x,y,9)||Math.hypot(x-u.x,y-u.y)<2.5)continue;const e=addUnit(beastly?'harimau':'tombak',x,y,beastly?8:9);e.home=[x,y];if(beastly)e.think=0;else e.hp=55;n++}
+   for(let t=0;t<60&&n<(beastly?1:2);t++){const x=u.x+(Math.random()*9-4.5)|0,y=u.y+(Math.random()*9-4.5)|0;if(!walk(x,y,RAMPOK)||Math.hypot(x-u.x,y-u.y)<2.5)continue;const e=addUnit(beastly?'harimau':'tombak',x,y,beastly?BUAS:RAMPOK);e.home=[x,y];if(beastly)e.think=0;else e.hp=55;n++}
    if(n){log('Pengintai disergap '+(beastly?'harimau':'perampok')+'! Klik untuk melihat.');S.alertT=S.time;S.alert=[u.x,u.y];u.sayT=-9;react(u,'ambush')}}}
  if(j.phase==='pergi'){
   if(j.found.length||j.t>60||u.hp<maxHp(u)*.45)return goHome(u);
@@ -739,7 +752,7 @@ function unmask(group){
   if(sc.kind==='utusan'&&k){relate(sc.king,25);S.res.emas+=60;modal('Ternyata utusan!','Orang yang kamu terima adalah utusan rahasia Kerajaan '+k.n+'. Mereka terkesan dengan sambutanmu: hubungan +25 dan hadiah 60 emas.',[['Syukurlah']],'utusan')}
   else{S.res.beras+=80;for(const u of group){u.hp=maxHp(u)}modal('Kawan setia','Orang yang kamu terima terbukti jujur. Mereka membawa bekal 80 beras dan setia mengabdi.',[['Bagus']],'pengungsi')}
   return}
- for(const u of group){u.side=9;u.raid=true;u.job=null;u.path=[];u.hold=false;u.outsider=0;u.home=[u.x|0,u.y|0]}
+ for(const u of group){u.side=RAMPOK;u.raid=true;u.job=null;u.path=[];u.hold=false;u.outsider=0;u.home=[u.x|0,u.y|0]}
  sel=sel.filter(i=>!group.some(u=>u.id===i));
  const targets=mine().filter(b=>b.done&&!b.ruin&&!isWall(b)&&!B[b.type].light&&b.type!=='penjara'),t=targets[Math.random()*targets.length|0];
  if(t){t.hp=Math.max(1,t.hp-maxHp(t)*.45);t.hurtT=S.time;fx.push({k:'boom',x:t.x+B[t.type].s/2,y:t.y+B[t.type].s/2,t:S.time,d:.9})}
@@ -770,7 +783,7 @@ function escape(b,list){
  S.prisoners=S.prisoners.filter(q=>!list.includes(q));let bad=0,help=0,home=0;
  for(const q of list){const good=TRUTH[q.kind].good,stay=good&&Math.random()<.5;
   if(good&&!stay){home++;relate(q.king,5);continue}
-  for(let i=0;i<q.n;i++){const u=addUnit(i?'tombak':'pedang',b.x|0,b.y+2,good?0:9);u.x=b.x+.3+i*.45;u.y=b.y+2.4+(i%2)*.2;
+  for(let i=0;i<q.n;i++){const u=addUnit(i?'tombak':'pedang',b.x|0,b.y+2,good?0:RAMPOK);u.x=b.x+.3+i*.45;u.y=b.y+2.4+(i%2)*.2;
    if(!good){u.raid=true;u.home=[b.x,b.y+2];u.hp=Math.round(u.hp*.7)}else u.hold=false;u.sayT=-9;say(u,good?'Kami bantu lawan mereka!':'Bebas! Balas mereka!')}
   if(good)help+=q.n;else bad+=q.n}
  S.alertT=S.time;S.alert=[b.x+1,b.y+1];fx.push({k:'boom',x:b.x+1,y:b.y+1.8,t:S.time,d:.7});
@@ -823,7 +836,9 @@ function walk(x,y,side=0,occ){
  if(!inMap(x,y))return false;const i=idx(x,y),t=S.map[i];if(t&&t!==5&&t!==8&&t!==12&&!(t===3&&S.road[i]))return false;
  const b=occ?occ[i]:bAt(x,y);return !b||b.ruin||b.type==='sawah'||b.type==='alun'&&(y>b.y||!b.done)||(b.type==='gerbang'&&!side)}
 /* ---------- pencarian jalan: A* + tumpukan biner, lalu jalurnya dihaluskan ---------- */
-const PF_N=W*H,pfOcc=new Array(PF_N),pfCost=new Float64Array(PF_N),pfPrev=new Int32Array(PF_N),pfSeen=new Int32Array(PF_N),pfDone=new Int32Array(PF_N);
+let pfOcc,pfCost,pfPrev,pfSeen,pfDone;
+function siapkanPF(){const n=W*H;pfOcc=new Array(n);pfCost=new Float64Array(n);pfPrev=new Int32Array(n);pfSeen=new Int32Array(n);pfDone=new Int32Array(n)}
+siapkanPF();
 let pfGen=0;const pfHeap=[],pfKey=[];
 function pfPush(n,k){let i=pfHeap.length;while(i){const p=(i-1)>>1;if(pfKey[p]<=k)break;pfHeap[i]=pfHeap[p];pfKey[i]=pfKey[p];i=p}pfHeap[i]=n;pfKey[i]=k}
 function pfPop(){const top=pfHeap[0],n=pfHeap.pop(),k=pfKey.pop(),len=pfHeap.length;if(len){let i=0;for(;;){let c=i*2+1;if(c>=len)break;if(c+1<len&&pfKey[c+1]<pfKey[c])c++;if(pfKey[c]>=k)break;pfHeap[i]=pfHeap[c];pfKey[i]=pfKey[c];i=c}pfHeap[i]=n;pfKey[i]=k}return top}
@@ -965,7 +980,7 @@ function muster(u,home){
 function walkStep(u,d,dt){
  cegatTembok(u);if(!u.path.length)return;const [px,py]=u.path[0],m=Math.hypot(px-u.x,py-u.y),ti=idx(u.x|0,u.y|0),sp=d.sp*dt*(S.road[ti]?1.5:S.map[ti]===5?.55:1)*(HILL[ti]?.7:1)*(u.job?.k==='flee'?1.2:1)*(u.side===ME&&u.type==='warga'&&haus()?.65:1)*(u.side===ME&&u.type==='warga'&&bakti()?1.2:1);
  if(m<=sp){u.x=px;u.y=py;u.path.shift()}else{u.x+=(px-u.x)/m*sp;u.y+=(py-u.y)/m*sp}}
-const foeName=o=>o.side===8?U[o.type].n:o.side===9?'perampok':'pasukan '+kingOf(o.side).n;
+const foeName=o=>o.side===BUAS?U[o.type].n:o.side===RAMPOK?'perampok':'pasukan '+kingOf(o.side).n;
 /* warga menghindar dari bahaya; true = sedang mengungsi */
 function civil(u,dt,home,armed){
  const fleeing=u.job?.k==='flee';
@@ -1133,7 +1148,7 @@ function step(dt){
   if(u.side===ME&&camps.some(b=>distB(u.x,u.y,b)<4))u.hp=Math.min(d.hp,u.hp+dt*3);
   if((u.side!==ME)&&u.raid&&!hostile(u.side)){u.raid=false;u.path=[]}
   let target=null,tb=null;
-  if(u.job&&u.job.k==='attack'){target=byId(u.job.id);if(!target||!(foe(u.side,target.side)||target.side===7)){u.job=null;target=null}}
+  if(u.job&&u.job.k==='attack'){target=byId(u.job.id);if(!target||!(foe(u.side,target.side)||target.side===RUSA)){u.job=null;target=null}}
   if(u.job&&u.job.k==='siege'){tb=S.blds.find(b=>b.id===u.job.id);if(!tb||tb.ruin||!hostile(tb.side)){u.job=null;tb=null}}
   if(!target&&!tb&&u.wall){tb=S.blds.find(b=>b.id===u.wall)||null;if(!tb||tb.ruin||!hostile(u.side)){u.wall=0;tb=null}}
   if(u.side===ME&&u.type==='warga'&&civil(u,dt,home,armed)){walkStep(u,d,dt);continue}
@@ -1191,7 +1206,7 @@ function step(dt){
     addUnit(t,b.x+p[0],b.y+p[1],b.side);panel()}}
   if(b.type==='menara'){b.cool-=dt;if(b.cool<=0){const t=b.tk||1,kena=S.units.filter(u=>foe(b.side,u.side)&&Math.hypot(u.x-b.x-.5,u.y-b.y-.5)<5+t).slice(0,t);if(kena.length){b.cool=1;b.shotT=S.time;for(const e of kena){e.hp-=10;e.by=b.side;b.ax=e.x;b.ay=e.y;e.hurtT=S.time;fx.push({k:'arrow',x:b.x+.5,y:b.y+.5,x2:e.x,y2:e.y,t:S.time,d:.3,h:50+[0,0,14,26][t]})}}}}
  }
- for(const u of S.units)if(u.hp<=0&&man(u.by||KURSI[0])){ME=u.by||KURSI[0];if(u.type==='kijang'){S.res.beras+=60;log('Hasil buruan: +60 beras.');dapat('tanduk')}else if(u.side===8)dapat(u.type==='buaya'?'kulitBuaya':'kulitHarimau');else if(u.side===9&&Math.random()<.35)dapat('keris')}
+ for(const u of S.units)if(u.hp<=0&&man(u.by||KURSI[0])){ME=u.by||KURSI[0];if(u.type==='kijang'){S.res.beras+=60;log('Hasil buruan: +60 beras.');dapat('tanduk')}else if(u.side===BUAS)dapat(u.type==='buaya'?'kulitBuaya':'kulitHarimau');else if(u.side===RAMPOK&&Math.random()<.35)dapat('keris')}
  for(const u of S.units)if(u.hp<=0&&man(u.side)&&u.job?.k==='scout'){ME=u.side;log('Pengintai gugur di perjalanan. Laporannya hilang bersamanya.');S.alertT=S.time;S.alert=[u.x,u.y]}
  for(const u of S.units)if(u.hp<=0){fx.push({k:'dead',u:{...u},t:S.time,d:2});pengalaman(u);catatKill(u)}
  fx=fx.filter(f=>S.time<f.t+f.d);
@@ -1338,7 +1353,7 @@ const BT={R:4.5,mulai:360,lama:240,jeda:420,tahan:90};
 const semuaLog=m=>ROOM?perKursi(()=>log(m)):log(m);
 const namaSisi=s=>ROOM&&man(s)?S.P[s].name:s===ME?S.name:kingOf(s)?.n||'?';
 const sisiKerajaan=()=>[...new Set([...KURSI,...S.kings.map(k=>k.i+1)])];
-const tentara=u=>u.hp>0&&!u.inside&&u.side<7&&(PRAJURIT.includes(u.type)||HERO[u.type]);
+const tentara=u=>u.hp>0&&!u.inside&&u.side<RUSA&&(PRAJURIT.includes(u.type)||HERO[u.type]);
 /* empat bastion kecil: harus punya satu dulu sebelum bisa masuk ke takhta pusat */
 const ANAK=[
  {k:'besi',n:'Bastion Pandai Besi',i:'⚒',buff:'serangan +10%',arah:[1,0]},
@@ -1383,10 +1398,11 @@ function kawan(a,b){if(a===b)return true;const p=man(a)?a:man(b)?b:null;if(p===n
 function bersihkanBastion(x,y){const jauh=(a,b)=>Math.abs(a-x)>2||Math.abs(b-y)>2;if(S.pois)S.pois=S.pois.filter(p=>jauh(p.x,p.y));if(S.mata)S.mata=S.mata.filter(i=>jauh(i%W,i/W|0));for(let j=-3;j<=5;j++)for(let i=-3;i<=5;i++){const px=x+i,py=y+j;if(!inMap(px,py)||!(Math.abs(i)<=2&&Math.abs(j)<=2||i+j>0&&Math.abs(i-j)<=5))continue;const k=idx(px,py);if(Math.abs(i)<=2&&Math.abs(j)<=2||![3,5,2].includes(S.map[k])){S.map[k]=0;S.amt[k]=0}}}
 function buatBastion(){
  let best=null,nilai=-1e9;
- for(let y=26;y<=46;y++)for(let x=36;x<=60;x++){let ok=true;
+ const tx=W/2,ty=H/2;
+ for(let y=ty-10;y<=ty+10;y++)for(let x=tx-12;x<=tx+12;x++){let ok=true;
   for(let j=-2;j<=2&&ok;j++)for(let i=-2;i<=2;i++){const px=x+i,py=y+j,k=idx(px,py);if(!inMap(px,py)||HILL[k]||S.map[k]===3||S.map[k]===5||bAt(px,py)){ok=false;break}}
-  if(!ok)continue;const v=Math.min(...SPOT.map(([a,b])=>Math.hypot(a-x,b-y)))-Math.hypot(x-48,y-36)*.6;if(v>nilai){nilai=v;best=[x,y]}}
- const [x,y]=best||[48,36];
+  if(!ok)continue;const v=Math.min(...SPOT.map(([a,b])=>Math.hypot(a-x,b-y)))-Math.hypot(x-tx,y-ty)*.6;if(v>nilai){nilai=v;best=[x,y]}}
+ const [x,y]=best||[tx,ty];
  bersihkanBastion(x,y);
  S.bastion={x:x+.5,y:y+.5,pemilik:-1,klaim:-1,tahan:0,buka:false,waktu:Math.max(BT.mulai,S.time+60),sengit:false}}
 const diAtasBastion=(x,y)=>!!S.bastion&&(Math.abs(x+.5-S.bastion.x)<=2&&Math.abs(y+.5-S.bastion.y)<=2||!!S.bastion.anak?.some(a=>Math.abs(x+.5-a.x)<=1&&Math.abs(y+.5-a.y)<=1));
@@ -1398,7 +1414,7 @@ function rapikanBastion(){
  S.blds=S.blds.filter(b=>!pindah.includes(b))}
 function pulangEkspedisi(){for(const u of S.units)if(u.rebut){u.rebut=0;const h=keratonHidup(u.side-1);u.home=h?[h.x+1,h.y+4]:[u.x|0,u.y|0];u.path=[]}}
 /* ---------- Perang Bastion: tiap kerajaan mengirim pasukan andalan ke arena ---------- */
-const PR={daftar:45,lama:150,maks:12,jari:10,takhta:2.6,gerbang:4,anak:6.2,rebut:4,warna:['#3a8fd0','#e0a030','#4ab87a','#2fd0d0','#d0453a','#a06ad0','#e07ab0']};
+const PR={daftar:45,lama:150,maks:12,jari:10,takhta:2.6,gerbang:4,anak:6.2,rebut:4,warna:['#3a8fd0','#e0a030','#4ab87a','#2fd0d0','#d0453a','#a06ad0','#e07ab0','#18b0a0','#ff8a3a','#c0e040']};
 const SULIT={santai:{n:'Santai',dunia:.7,pasukan:8,arena:.75},normal:{n:'Normal',dunia:.85,pasukan:11,arena:.85},sulit:{n:'Sulit',dunia:1,pasukan:11,arena:1}};
 const sulit=()=>SULIT[S.sulit]||SULIT.normal;
 const bobot=u=>(u.lvl||1)*1000+U[u.type].hp;
@@ -1414,19 +1430,21 @@ function masukArena(){
  const P=S.perang,d=sulit(),manusia=pesertaManusia(),data=[];
  for(const side of manusia)data.push({side,orang:(P.pilih[side]||[]).map(byId).filter(u=>u&&u.hp>0&&u.side===side).map(u=>({asal:u.id,type:u.type,lvl:u.lvl||1,sifat:u.sifat,nama:u.nama}))});
  const lvlM=data.flatMap(x=>x.orang.map(o=>o.lvl)),rata=lvlM.length?lvlM.reduce((a,c)=>a+c,0)/lvlM.length:1;
+ /* kerajaan makin banyak, pasukan tiap AI dikurangi supaya total lawan di arena tetap wajar */
+ const ikut=S.kings.filter(k=>!man(k.i+1)&&!k.dead&&keratonHidup(k.i)).length,jatah=Math.min(d.pasukan,Math.max(5,Math.round(d.pasukan*6/(ikut||1))));
  for(const k of S.kings){const side=k.i+1;if(man(side)||k.dead||!keratonHidup(k.i)||S.vasal?.[k.i])continue;
   const a=aiDari(k.i),dasar=barakAI(side),lvl=Math.min(5,S.sulit==='santai'?Math.max(1,dasar-1):Math.max(dasar,Math.round(rata)));
   /* racik pasukan untuk mengalahkan susunan lawan */
   const lawanT={};for(const x of data)if(man(x.side))for(const o of x.orang)lawanT[o.type]=(lawanT[o.type]||0)+1;
   const penangkal=Object.keys(lawanT).sort((p,q)=>lawanT[q]-lawanT[p]).map(t=>['tombak','panah','kuda','pedang'].find(c=>BONUS[c]?.[t])).filter(Boolean);
-  const orang=[];for(let i=0;i<d.pasukan;i++){const t=penangkal.length&&i%2===0&&S.sulit!=='santai'?penangkal[(i>>1)%penangkal.length]:['tombak','panah','pedang','kuda'][(i+side)%(a.era?4:3)];orang.push({type:t,lvl})}
+  const orang=[];for(let i=0;i<jatah;i++){const t=penangkal.length&&i%2===0&&S.sulit!=='santai'?penangkal[(i>>1)%penangkal.length]:['tombak','panah','pedang','kuda'][(i+side)%(a.era?4:3)];orang.push({type:t,lvl})}
   if(S.sulit!=='santai')orang.push({type:'panglima',lvl});
   data.push({side,orang});
   /* Sulit: satu kerajaan mengincar juara. Selain itu sebagian berebut takhta, sebagian memburu yang lemah */
   P.komando[side]=S.sulit==='sulit'&&!Object.values(P.komando).includes('juara')?'juara':S.sulit==='santai'||Math.random()<.5?'takhta':'lemah'}
  let no=0;const n=data.length||1,
   /* gerbang depan bastion kecil dulu (pemain dapat duluan), sisanya di sela-selanya */
-  titik=[0,2,1,3].map(i=>Math.atan2(ANAK[i].arah[1],ANAK[i].arah[0])).concat(Math.PI*.25,Math.PI*1.25);
+  titik=[0,2,1,3].map(i=>Math.atan2(ANAK[i].arah[1],ANAK[i].arah[0])).concat([.25,1.25,.75,1.75,.12,1.12].map(a=>Math.PI*a));
  data.forEach((x,i)=>{const sudut=titik[i%titik.length];P.skor[x.side]=0;
   x.orang.forEach((o,j)=>{const baris=j/5|0,geser=(j%5-2)*.8,r=PR.jari-1.2-baris*.8,ax=Math.cos(sudut)*r-Math.sin(sudut)*geser,ay=Math.sin(sudut)*r+Math.cos(sudut)*geser,
    max=Math.round(U[o.type].hp*(1+.2*(o.lvl-1)));
@@ -1581,7 +1599,7 @@ function takhtaTick(dt){if(S.bastion?.pemilik===ME){S.res.emas+=.8*dt;S.res.bera
 function kuasa(side){
  let n=0;for(const b of S.blds)if(b.side===side&&b.done&&!b.ruin)n+=b.type==='keraton'?100:isWall(b)?2:10*(b.tk||1);
  for(const u of S.units)if(u.side===side)n+=HERO[u.type]?60:PRAJURIT.includes(u.type)?15*(u.lvl||1):3;return n}
-const catatKill=u=>{const p=u.by;if(p===undefined||p>6||p<0||p===u.side||u.side===7||u.side===8)return;const s=S.stat||(S.stat={});(s[p]||(s[p]={kill:0})).kill++};
+const catatKill=u=>{const p=u.by;if(p===undefined||p>=RUSA||p<0||p===u.side||u.side===RUSA||u.side===BUAS)return;const s=S.stat||(S.stat={});(s[p]||(s[p]={kill:0})).kill++};
 function peringkat(){
  const t=document.createElement('table');t.style.cssText='width:100%;border-collapse:collapse;margin:6px 0;font-size:13px';
  const baris=(isi,tebal)=>{const r=t.insertRow();isi.forEach((x,i)=>{const c=r.insertCell();c.textContent=x;c.style.cssText='padding:2px 4px;border-bottom:1px solid #5a4020;text-align:'+(i>1?'right':'left')+(tebal?';font-weight:700':'')})};
@@ -2109,7 +2127,7 @@ cv.onwheel=e=>{e.preventDefault();if(e.ctrlKey||e.metaKey)return zoomBy(e.deltaY
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key==='Escape'){editing=false;moving=null;placing=null;sel=[];if(S){S.selB=0;S.selT=-1;panel()}}});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-$('mini').onpointerdown=e=>{if(HP.matches&&!$('mini').classList.contains('besar'))return $('mini').classList.add('besar');const r=$('mini').getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*168,my=(e.clientY-r.top)/r.height*84;
+$('mini').onpointerdown=e=>{if(HP.matches&&!$('mini').classList.contains('besar'))return $('mini').classList.add('besar');const r=$('mini').getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*(W+H),my=(e.clientY-r.top)/r.height*(W+H)/2;
  const a=mx-H,b=my*2,[x,y]=iso((a+b)/2,(b-a)/2);cam.x=x-vw/2;cam.y=y-vh/2;$('mini').classList.remove('besar')};
 cv.addEventListener('pointerdown',()=>{$('mini').classList.remove('besar');$('top').classList.remove('buka','rinci');$('tip')?.remove()});
 let vw=300,vh=200,Z=1.5,DPR=1,zoom=1;
@@ -2153,9 +2171,12 @@ function emblem(st,x,y,r){const i=STYLES.indexOf(st),w='#f6e7b4';
  else if(i===2){poly(w,[[x,y-r],[x+r,y],[x,y+r],[x-r,y]]);oval(st.c,x,y,r*.35,r*.35)}
  else if(i===3){for(const d of [-1,0,1])seg(x+d*r*.6,y-r,x+d*r*.6,y,r*.28,w);seg(x-r*.6,y,x+r*.6,y,r*.28,w);seg(x,y,x,y+r,r*.28,w)}
  else if(i===4)surya(x,y,r*.55);
+ else if(i===6){poly(w,[[x-r,y+r*.6],[x,y-r],[x+r,y+r*.6]]);oval(st.c,x,y+r*.15,r*.3,r*.3)}
+ else if(i===7){oval(w,x,y,r,r);oval(st.c,x,y,r*.6,r*.6);oval(w,x,y,r*.25,r*.25)}
+ else if(i===8){for(const [a,b] of [[0,-1],[1,0],[0,1],[-1,0]])oval(w,x+a*r*.6,y+b*r*.6,r*.35,r*.35);oval(w,x,y,r*.25,r*.25)}
  else{for(const a of [0,2.1,4.2])oval(w,x+Math.cos(a)*r*.6,y+Math.sin(a)*r*.6,r*.35,r*.35)}}
 /* ornamen di depan keraton */
-function ornament(x,y){const i=STYLES.indexOf(STY),L=iso(x+.35,y+3.2),R=iso(x+2.65,y+3.2);
+function ornament(x,y){const i=STY.orn??STYLES.indexOf(STY),L=iso(x+.35,y+3.2),R=iso(x+2.65,y+3.2);
  for(const [[px,py],d,gx,gy] of [[L,1,x+.2,y+3.05],[R,-1,x+2.4,y+3.05]]){
   if(i===0){if(d>0){box(x+3.05,y+2.3,.42,.42,0,56,...[tex('batu',1,'rgba(245,240,225,.66)'),tex('batu',-1,'rgba(245,240,225,.7)')]);const [mx,my]=iso(x+3.26,y+2.51);seg(mx-10,my-40,mx+10,my-40,3,'#1f7a5a');ball('#1f7a5a',mx,my-58,8,6);seg(mx,my-64,mx,my-72,1.6,'#e8b84a')}}
   else if(i===1){box(gx,gy,.34,.34,0,9,...STONE());ball('#d98a2b',px,py-16,6,6.5);ball('#d98a2b',px+d*2,py-24,4.6);for(const e of [-3,3])ball('#d98a2b',px+d*2+e,py-28,1.6);ball('#1d130d',px+d*4,py-25,.8);for(const k of [-4,0,4])seg(px+k-2,py-20,px+k,py-13,1.2,'#2a1a10')}
@@ -2927,17 +2948,21 @@ function draw(){
  g.restore();
  if(down&&down.moved&&!down.touch){g.strokeStyle='#fff';g.lineWidth=1;g.strokeRect(down.x,down.y,mouse.x-down.x,mouse.y-down.y)}
  perangUI();
- mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,168,84);mg.setTransform(1,.5,-1,.5,H,0);
+ if(performance.now()-miniT>250){miniT=performance.now();
+ const sk=168/(W+H);mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,168,84);mg.setTransform(sk,.5*sk,-sk,.5*sk,H*sk,0);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=idx(x,y);if(!S.seen[i]&&!HILL[i])continue;mg.globalAlpha=S.seen[i]?1:.5;mg.fillStyle=['#5f8f45','#2d5a2d','#ffd24a','#2f7f9e','#bbb','#8fd0e0','#6d5a48','#d9608a','#a7bd45','#8ed05a','#b6c85a','#17481c','#8a7a52','#5a4a48','#ff5ad0','#4fe0ff'][S.map[i]];mg.fillRect(x,y,1.2,1.2)}mg.globalAlpha=1;
  for(const bl of S.blds){if((bl.side!==ME)&&!S.seen[idx(bl.x,bl.y)])continue;mg.fillStyle=(bl.side!==ME)?(hostile(bl.side)?'#f33':'#fa3'):'#fff';mg.fillRect(bl.x,bl.y,B[bl.type].s+1,B[bl.type].s+1)}
- for(const u of S.units){if(!shown(u))continue;mg.fillStyle=u.side===7?'#e8c48a':u.side===8?'#ff8a1f':(u.side!==ME)?(hostile(u.side)?'#f33':'#fa3'):'#39f';mg.fillRect(u.x-1,u.y-1,2.4,2.4)}
+ for(const u of S.units){if(!shown(u))continue;mg.fillStyle=u.side===RUSA?'#e8c48a':u.side===BUAS?'#ff8a1f':(u.side!==ME)?(hostile(u.side)?'#f33':'#fa3'):'#39f';mg.fillRect(u.x-1,u.y-1,2.4,2.4)}
  if(S.bastion){const {x,y,buka}=S.bastion,r=buka&&Math.sin(S.time*6)>0?5:3.5;mg.fillStyle='#ffd23a';mg.beginPath();mg.moveTo(x-r,y);mg.lineTo(x,y-r);mg.lineTo(x+r,y);mg.lineTo(x,y+r);mg.fill()}
  const q=[[0,0],[vw,0],[vw,vh],[0,vh]].map(([x,y])=>flatAt(x+cam.x,y+cam.y));
- mg.strokeStyle='#fff';mg.lineWidth=1.2;mg.beginPath();q.forEach(([x,y],i)=>i?mg.lineTo(x,y):mg.moveTo(x,y));mg.closePath();mg.stroke()}
+ mg.strokeStyle='#fff';mg.lineWidth=1.2;mg.beginPath();q.forEach(([x,y],i)=>i?mg.lineTo(x,y):mg.moveTo(x,y));mg.closePath();mg.stroke()}}
+let miniT=0;
 
 /* ---------- simpan & putaran utama ---------- */
 function save(){if(S&&!S.over&&!ROOM)try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(data){S=data;S.res.gabah=S.res.gabah||0;sel=[];placing=null;S.selB=0;S.selT=-1;begin();drawLog()}
+function load(data){ukuran(data.map.length===96*72?96:128);
+ if(!data.v){data.v=2;const baru={7:RUSA,8:BUAS,9:RAMPOK};for(const o of [...data.units,...data.blds])if(baru[o.side])o.side=baru[o.side]}
+ S=data;S.res.gabah=S.res.gabah||0;sel=[];placing=null;S.selB=0;S.selT=-1;begin();drawLog()}
 $('cont').onclick=()=>{try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){$('cont').hidden=true}};
 try{if(localStorage.getItem(KEY))$('cont').hidden=false}catch(e){}
 addEventListener('pagehide',save);
@@ -3187,7 +3212,7 @@ function api(dt){
   else if(b.hp<=0){b.api=0}}}
 /* ---------- raja dan panglima ---------- */
 const HERO={raja:1,panglima:1};
-const GELAR=['Sultan','Prabu','Panembahan','Sri Aji','Bhre','Adipati'];
+const GELAR=['Sultan','Prabu','Panembahan','Sri Aji','Bhre','Adipati','Sunan','Maharesi','Sang Amurwa'];
 const pahlawan=t=>S.units.find(u=>u.side===ME&&u.type===t);
 const namaHero=u=>(u.type==='raja'?(u.pr?'Ratu':GELAR[S.ri]):'Senapati')+((u.lv||1)>1?' ★'+u.lv:'');
 function titah(u){if(u.titahCd>S.time)return;u.titahCd=S.time+90;u.titah=S.time+12;sfx('menang');u.sayT=-9;say(u,u.type==='raja'?'Demi kerajaan, maju!':'Serbu! Jangan mundur!');fx.push({k:'mark',x:u.x,y:u.y,t:S.time,d:1,c:'#ffd23a'});log('📯 '+namaHero(u)+' menyerukan titah perang!');panel()}
@@ -3199,7 +3224,7 @@ function wibawa(dt){
   u.au=a*(t?1.4:1)*(u.sifat==='ksatria'?1.3:1)*(HERO[u.type]?1+((u.lv||1)-1)*.1:1)}
  for(const t in HERO){const ada=!!pahlawan(t);if(!ada&&S['ada_'+t]){S['mati_'+t]=S.time+90;if(t==='raja')S.takhta=true;log((t==='raja'?'👑 '+GELAR[S.ri]:'⚔️ Senapati')+' gugur! Rakyat berduka. '+(t==='raja'?'Setelah 90 detik, nobatkan penerusnya di keraton.':'Penerus baru siap dalam 90 detik.'));S.alertT=S.time}S['ada_'+t]=ada}}
 /* pengalaman dari musuh yang gugur di dekatnya */
-function pengalaman(e){if(e.side===7)return;for(const h of S.units)if(man(h.side)&&h.side!==e.side&&HERO[h.type]&&h.hp>0&&Math.hypot(h.x-e.x,h.y-e.y)<6){h.xp=(h.xp||0)+1;const lv=Math.min(5,1+Math.floor(h.xp/4));if(lv>(h.lv||1)){h.lv=lv;h.hp=maxHp(h);log('✨ '+namaHero(h)+' naik tingkat! Luka pulih, serangan bertambah.')}}}
+function pengalaman(e){if(e.side===RUSA)return;for(const h of S.units)if(man(h.side)&&h.side!==e.side&&HERO[h.type]&&h.hp>0&&Math.hypot(h.x-e.x,h.y-e.y)<6){h.xp=(h.xp||0)+1;const lv=Math.min(5,1+Math.floor(h.xp/4));if(lv>(h.lv||1)){h.lv=lv;h.hp=maxHp(h);log('✨ '+namaHero(h)+' naik tingkat! Luka pulih, serangan bertambah.')}}}
 /* ---------- pasar ---------- */
 const DASAR={beras:{i:'🍚',q:50,h:28},kayu:{i:'🪵',q:50,h:24},batu:{i:'🪨',q:30,h:28}};
 const pasarku=()=>mine().find(b=>b.type==='pasar'&&b.done&&!b.ruin);
@@ -3226,7 +3251,7 @@ function kirimKaravan(k){
 function karavanTick(dt){
  for(const v of [...(S.karavan||[])]){
   const buang=()=>S.karavan=S.karavan.filter(o=>o!==v),k=kingName(v.k);
-  const musuh=S.units.find(e=>(e.side!==ME)&&e.side!==7&&hostile(e.side)&&!e.inside&&Math.hypot(e.x-v.x,e.y-v.y)<1.8),kawal=S.units.some(u=>u.side===ME&&u.type!=='warga'&&Math.hypot(u.x-v.x,u.y-v.y)<5);
+  const musuh=S.units.find(e=>(e.side!==ME)&&e.side!==RUSA&&hostile(e.side)&&!e.inside&&Math.hypot(e.x-v.x,e.y-v.y)<1.8),kawal=S.units.some(u=>u.side===ME&&u.type!=='warga'&&Math.hypot(u.x-v.x,u.y-v.y)<5);
   if(musuh&&!kawal){buang();S.alertT=S.time;S.alert=[v.x,v.y];sfx('awas');log('Karavan dirampok di jalan! Kawal dengan prajurit lain kali.');continue}
   if(v.path.length){const [px,py]=v.path[0],m=Math.hypot(px-v.x,py-v.y),sp=1.7*dt*(S.road[idx(v.x|0,v.y|0)]?1.6:1),dd=(px-v.x)-(py-v.y);if(Math.abs(dd)>.05)v.f=dd>0?1:-1;
    if(m<=sp){v.x=px;v.y=py;v.path.shift()}else{v.x+=(px-v.x)/m*sp;v.y+=(py-v.y)/m*sp}continue}
@@ -3543,7 +3568,7 @@ function ajakMasuk(u,home){
 function ronda(u,b){const [dx,dy]=pintuPos(b);for(let n=0;n<8;n++){const x=Math.floor(dx+Math.random()*12-6),y=Math.floor(dy+Math.random()*10-4);if(walk(x,y)){goT(u,x,y);break}}react(u,'guard',.2)}
 function garnisun(dt,home){
  const regu=S.units.filter(u=>u.job?.k==='pos');if(!regu.length)return;
- const bahaya=S.units.filter(e=>(e.side!==ME)&&e.side!==7&&foe(ME,e.side)&&vis[idx(e.x|0,e.y|0)]&&home.some(b=>!b.ruin&&!B[b.type].light&&distB(e.x,e.y,b)<6));
+ const bahaya=S.units.filter(e=>(e.side!==ME)&&e.side!==RUSA&&foe(ME,e.side)&&vis[idx(e.x|0,e.y|0)]&&home.some(b=>!b.ruin&&!B[b.type].light&&distB(e.x,e.y,b)<6));
  let bunyi=false;
  for(const u of regu){const j=u.job,b=home.find(b=>b.id===j.id);
   if(!b||b.ruin){keluarPos(u,b);u.job=null;continue}
@@ -3760,7 +3785,7 @@ function temui(u,k){
  tombol(perang?'Pulang saja':'Cukup silaturahmi',()=>{})}
 function lawatTick(u,dt){
  const j=u.job,k=kingName(j.king),t=k&&keratonKing(j.king);
- if(j.sergap&&S.time>j.sergap){j.sergap=0;let n=0;for(let i=0;i<14&&n<2;i++){const x=Math.floor(u.x+Math.random()*8-4),y=Math.floor(u.y+Math.random()*8-4);if(Math.hypot(x-u.x,y-u.y)>2.2&&walk(x,y,9)){const e=addUnit('tombak',x,y,9);e.home=[x,y];n++}}
+ if(j.sergap&&S.time>j.sergap){j.sergap=0;let n=0;for(let i=0;i<14&&n<2;i++){const x=Math.floor(u.x+Math.random()*8-4),y=Math.floor(u.y+Math.random()*8-4);if(Math.hypot(x-u.x,y-u.y)>2.2&&walk(x,y,RAMPOK)){const e=addUnit('tombak',x,y,RAMPOK);e.home=[x,y];n++}}
   if(n){S.alertT=S.time;S.alert=[u.x,u.y];sfx('awas');log('⚔️ Rombongan raja disergap perampok!')}}
  if(j.fase==='pergi'){
   if(!k||k.dead||!t){log('Tujuan lawatan sudah tidak ada.');pulangLawat(u);return}
@@ -3866,7 +3891,7 @@ function sambarBuaya(u,j){
  if(aman(u)){lempar(j);return}
  let c=S.units.filter(o=>o.type==='buaya');
  let b=c.find(o=>Math.hypot(o.x-j.x,o.y-j.y)<9)||(c.length>=4?c[0]:null);
- if(!b){b=addUnit('buaya',j.x,j.y,8);b.tamu=S.time+25}
+ if(!b){b=addUnit('buaya',j.x,j.y,BUAS);b.tamu=S.time+25}
  b.x=j.x+.5;b.y=j.y+.5;b.home=b.home||[j.x,j.y];b.path=[];b.think=.5;b.upT=S.time;b.cool=1.2;b.hitT=S.time;b.ax=u.x;b.ay=u.y;
  u.hp-=22;u.by=8;u.hurtT=S.time;fx.push({k:'spark',x:u.x,y:u.y,t:S.time,d:.4});petirAir(j);
  log(u.hp>0?'🐊 Pemancing disambar buaya! Dia kabur sambil terluka.':'🐊 Pemancing diterkam buaya…');

@@ -3,7 +3,7 @@
 Game strategi di browser, disajikan oleh `server.js` (Node, tanpa dependency).
 
 - **Lawan AI**: `public/index.html`, jalan sepenuhnya di browser.
-- **Main bareng**: room sampai 6 pemain (`public/room.js` + `relay.js`). Simulasi jalan di browser pembuat room, server hanya meneruskan pesan lewat WebSocket di `/ws`.
+- **Main bareng**: room sampai 9 pemain (`public/room.js` + `relay.js`). Simulasi jalan di browser pembuat room, server hanya meneruskan pesan lewat WebSocket di `/ws`.
 
 ## Jalankan di lokal
 

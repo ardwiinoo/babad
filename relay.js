@@ -3,7 +3,7 @@
 const { createHash, randomBytes, randomInt } = require("node:crypto");
 
 const MAKS_ROOM = 40;
-const KURSI = 6;
+const KURSI = 9;
 const MAKS_TAMU = 8 * 1024; // byte per pesan dari tamu
 const MAKS_HOST = 4 * 1024 * 1024; // keadaan dunia penuh
 const ANTREAN = 8 * 1024 * 1024; // penerima yang terlalu lambat diputus, lalu sambung ulang
@@ -109,7 +109,7 @@ function pesan(c, teks) {
     if (m.t === "gabung") {
       if (!tuju) return galat(c, "Kode room tidak ditemukan");
       if (tuju.mulai) return galat(c, "Permainan di room itu sudah dimulai");
-      if (tuju.anggota.size >= KURSI) return galat(c, "Room penuh (6 kerajaan)");
+      if (tuju.anggota.size >= KURSI) return galat(c, "Room penuh (9 kerajaan)");
       return masuk(c, tuju, m);
     }
     if (m.t === "ulang") {

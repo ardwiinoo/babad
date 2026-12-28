@@ -1,4 +1,4 @@
-/* ---------- main bareng: room sampai 6 kerajaan ----------
+/* ---------- main bareng: room sampai 9 kerajaan ----------
    Host menjalankan simulasi dan mengirim perubahan. Tamu hanya menggambar dan mengirim perintah. */
 (()=>{
 const KUNCI_KURSI=['name','ri','era','res','seen','kings','log','had','ruinT','visitor','selB','selT','alert','alertT','urgent','wasRest',
@@ -41,7 +41,7 @@ function gambarLobi(){
    sambung({t,nama:namaKu,kode:kode.value.trim().toUpperCase()})};
   const g1=el('div',undefined,{className:'baris2'});g1.append(el('button','Buat room',{id:'rbuat',onclick:()=>mulaiSambung('buat')}));
   const g2=el('div',undefined,{className:'baris2'});g2.append(kode,el('button','Gabung',{id:'rgabung',onclick:()=>mulaiSambung('gabung')}));
-  isi.append(el('div','Sampai 6 pemain, masing-masing satu kerajaan di Jawa. Kerajaan yang tidak diisi dipegang AI.'),nama,g1,g2,el('button','Tutup',{onclick:()=>boxLobi.style.display='none'}));
+  isi.append(el('div','Sampai 9 pemain, masing-masing satu kerajaan di Jawa. Kerajaan yang tidak diisi dipegang AI.'),nama,g1,g2,el('button','Tutup',{onclick:()=>boxLobi.style.display='none'}));
  }else if(lobi){
   const aku=lobi.anggota.find(a=>a.id===sesi.aku);
   isi.append(el('div','Kode room (kasih ke teman):'),el('div',lobi.kode,{className:'kode',id:'kodeRoom'}));
@@ -49,7 +49,7 @@ function gambarLobi(){
   pilih.onchange=()=>kirim({t:'pilih',ri:+pilih.value});
   const l=el('label','Wilayahmu');l.append(pilih);isi.append(l);
   for(const a of lobi.anggota)isi.append(el('div',(a.host?'👑 ':'• ')+a.nama+' — '+REG[a.ri].n+(a.online?'':' (terputus)'),{style:'color:'+WARNA[a.ri]}));
-  isi.append(el('div',(6-lobi.anggota.length)+' kerajaan lain dipegang AI.',{style:'opacity:.7'}));
+  isi.append(el('div',(9-lobi.anggota.length)+' kerajaan lain dipegang AI.',{style:'opacity:.7'}));
   if(aku?.host)isi.append(el('button','Mulai permainan',{id:'rmulai',onclick:mulaiHost}),el('div','Permainan jalan di perangkatmu: biarkan tab ini tetap terbuka.',{style:'opacity:.7;font-size:12px'}));
   else isi.append(el('div','Menunggu host memulai…'));
   isi.append(el('button','Keluar room',{onclick:()=>keluar()}));
@@ -178,7 +178,7 @@ function terapkan(tuju,d){
 function terimaDunia(m){
  if(!ROOM||ROOM.host){if(!m.penuh)return;
   siapkanRoom(false);ROOM.aku=m.orang[sesi.aku];KURSI=m.kursi;ME=ROOM.aku;
-  S={P:{}};terapkan(S,m.d);for(const side of KURSI){S.P[side]={};terapkan(S.P[side],m.p[side])}
+  ukuran(m.d.map.semua.length===96*72?96:128);S={P:{}};terapkan(S,m.d);for(const side of KURSI){S.P[side]={};terapkan(S.P[side],m.p[side])}
   pasangKursi();for(const side of KURSI)ROOM.vis[side]=new Uint8Array(W*H);vis=ROOM.vis[ME];
   /* pilihan di layar milik tamu sendiri */
   let selB=0,selT=-1;Object.defineProperty(S,'selB',{configurable:true,enumerable:false,get:()=>selB,set:v=>selB=v});Object.defineProperty(S,'selT',{configurable:true,enumerable:false,get:()=>selT,set:v=>selT=v});
