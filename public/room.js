@@ -1,7 +1,7 @@
 /* ---------- main bareng: room sampai 9 kerajaan ----------
    Host menjalankan simulasi dan mengirim perubahan. Tamu hanya menggambar dan mengirim perintah. */
 (()=>{
-const KUNCI_KURSI=['name','ri','era','res','seen','kings','log','had','ruinT','visitor','selB','selT','alert','alertT','urgent','wasRest',
+const KUNCI_KURSI=['name','ri','era','res','lapar','seen','kings','log','had','ruinT','visitor','selB','selT','alert','alertT','urgent','wasRest',
  'jurusManual','pesta','pestaCd','harga','barang','pusaka','azimat','restu','balas','ilmuTani','prisoners','suspect','karavan','takhta',
  'menang','mati_raja','mati_panglima','ada_raja','ada_panglima','upacara','selamatan','nextRaid','kalah'];
 const WARNA=['#e0a030','#4ab87a','#3a8fd0','#d0453a','#a06ad0','#e07ab0'];
@@ -126,7 +126,7 @@ function mulaiDetak(){
 /* ---------- aturan dunia saat main bareng ---------- */
 window.duniaRoom=function(dt){
  if(!(S.time<S.nextSpawn)){S.nextSpawn=S.time+40;for(const [t,[,n]] of Object.entries(PREY))if(S.units.filter(u=>u.type===t).length<n)spawnBeast(t)}
- kembangAI(dt);bastionTick(dt);
+ kembangAI(dt);bastionTick(dt);perangAI();
  let juara='';perKursi(()=>{if(!S.menang&&!S.kalah&&S.had&&S.kings.every(tunduk)){S.menang=true;juara=S.name}});
  if(juara)perKursi(()=>log('👑 '+juara+' mempersatukan Jawa!'));
  perKursi(side=>{
