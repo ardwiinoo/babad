@@ -5,7 +5,7 @@ const { createHash } = require("node:crypto");
 const { readdirSync, readFileSync } = require("node:fs");
 const { createServer } = require("node:http");
 const { extname, join, relative, sep } = require("node:path");
-const online = require("./online.js");
+const relay = require("./relay.js");
 
 const ROOT = join(__dirname, "public");
 const PORT = Number(process.env.PORT) || 3000;
@@ -48,7 +48,6 @@ function send(req, res, status, headers, body) {
 
 const server = createServer((req, res) => {
   const text = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
-  if (req.url.startsWith("/api/online/")) return online.tangani(req, res, req.url.split("?")[0]);
   if (req.method !== "GET" && req.method !== "HEAD") {
     return send(req, res, 405, { ...text, Allow: "GET, HEAD" }, "Method not allowed");
   }
@@ -74,14 +73,17 @@ const server = createServer((req, res) => {
   send(req, res, 200, { ...headers, "Content-Type": file.type }, file.body);
 });
 
+server.on("upgrade", relay.sambung);
+
 server.listen(PORT, "0.0.0.0", () => console.log(`Babad Nusantara on port ${PORT}`));
 
 // Node is PID 1 in the container, so it must handle the stop signal itself.
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.on(signal, () => {
-    online.simpan();
     server.close(() => process.exit(0));
     server.closeIdleConnections();
+    // Sambungan WebSocket tidak ditunggu.
+    setTimeout(() => process.exit(0), 300).unref();
     setTimeout(() => process.exit(0), 5000).unref();
   });
 }
