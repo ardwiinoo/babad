@@ -37,15 +37,24 @@ jobs:
       - name: Start it as the server does and check that it answers
         run: |
           set -eu
-          mkdir secrets
-          echo 'NODE_ENV=production' > secrets/app.env
+          mkdir secrets data
+          chmod 777 data # the container user is not the runner's user
+          printf 'NODE_ENV=production\nDATA_DIR=/app/uploads\n' > secrets/app.env
           docker run -d --name smoke -p 127.0.0.1:3000:3000 \
             --read-only --cap-drop ALL --security-opt no-new-privileges:true \
             --tmpfs /tmp --tmpfs /app/.next/cache -v "$PWD/secrets:/run/secrets:ro" \
+            -v "$PWD/data:/app/uploads" \
             "$IMAGE" node --env-file=/run/secrets/app.env server.js
           curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/api/health \
             || { docker logs smoke; exit 1; }
           curl -fsS http://127.0.0.1:3000/ | cmp - public/index.html
+          # An online account must survive a restart.
+          token=$(curl -fsS -H 'Content-Type: application/json' \
+            -d '{"nama":"Uji","kerajaan":"Kerajaan Uji","wilayah":"tengah"}' \
+            http://127.0.0.1:3000/api/online/daftar | jq -r .token)
+          docker restart smoke
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -H "Authorization: Bearer $token" \
+            http://127.0.0.1:3000/api/online/dunia | jq -e '.permanen and .aku.kerajaan == "Kerajaan Uji"'
 
       # v4.8.0
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
@@ -88,9 +97,9 @@ jobs:
           trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$KEY_FILE"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
-          # The server refuses an empty env file, so it gets one harmless value.
+          # Nothing secret here. The server mounts /srv/files/babad at /app/uploads, which holds the online world.
           # It checks health and rolls back by itself. Its exit code decides this job.
-          echo 'NODE_ENV=production' | ssh -i "$KEY_FILE" \
+          printf 'NODE_ENV=production\nDATA_DIR=/app/uploads\n' | ssh -i "$KEY_FILE" \
             -o IdentitiesOnly=yes \
             -o BatchMode=yes \
             -o ConnectTimeout=20 \

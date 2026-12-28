@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Babad Nusantara Online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow-wrap:anywhere;background:#1c130d;color:#f3e6c8;font:14px/1.45 system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;color:#f0c868;margin:0 0 8px}
+h3{font-size:15px}
+button,input,select{font:inherit;border-radius:6px;border:1px solid #9a7436;padding:6px 10px}
+button{background:#6b4a22;color:#fff3d6;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+input,select{background:#120c08;color:#f3e6c8}
+a{color:#f0c868}
+.kotak{background:#2a1c12;border:1px solid #5a4020;border-radius:10px;padding:12px}
+#masuk{max-width:420px;margin:6vh auto;display:grid;gap:10px}
+#masuk label{display:grid;gap:4px}
+#atas{display:flex;flex-wrap:wrap;gap:6px;padding:8px;align-items:center}
+.chip{background:#120c08;border:1px solid #5a4020;border-radius:6px;padding:4px 9px}
+#isi{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:8px;padding:0 8px 8px}
+@media(max-width:860px){#isi{grid-template-columns:minmax(0,1fr)}}
+#petaBox{position:relative;overflow-x:auto}
+#peta{display:block;width:100%;min-width:640px;aspect-ratio:1000/380;border-radius:10px;cursor:pointer;touch-action:pan-x pan-y}
+.baris{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #4a341c}
+.kecil{font-size:12px;opacity:.75}
+#kanan,#kiri{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;min-width:0}
+#chatIsi{height:230px;overflow-y:auto;overflow-wrap:anywhere;background:#120c08;border-radius:6px;padding:6px}
+#chatForm{display:flex;gap:6px;margin-top:6px}
+#teks{flex:1;min-width:0}
+#laporan{max-height:180px;overflow-y:auto}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#6b4a22;border-radius:8px;padding:8px 14px;display:none;z-index:9}
+.kirim{width:70px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<form id="masuk" class="kotak" hidden>
+  <h1>Babad Nusantara Online</h1>
+  <div>Satu peta Jawa, banyak kerajaan. Bangun, latih pasukan, saling serang, dan ngobrol.</div>
+  <label>Namamu <input id="nama" maxlength="16" required></label>
+  <label>Nama kerajaan <input id="kerajaan" maxlength="24" required></label>
+  <label>Wilayah <select id="wilayah"><option value="barat">Jawa Barat</option><option value="tengah">Jawa Tengah</option><option value="timur">Jawa Timur</option></select></label>
+  <button>Dirikan kerajaan</button>
+  <div class="kecil">Akunmu tersimpan di browser ini saja. Kalau data browser dihapus, kerajaannya tidak bisa diambil lagi.</div>
+  <a href="./">Kembali ke mode Lawan AI</a>
+</form>
+
+<div id="main" hidden>
+  <div id="atas"></div>
+  <div id="isi">
+    <div id="kiri">
+      <div id="petaBox"><canvas id="peta" width="1000" height="380" aria-label="Peta dunia"></canvas></div>
+      <div id="target" class="kotak">Klik kerajaan atau sarang di peta untuk melihat dan menyerang.</div>
+      <div class="kotak"><h3>Bangunan</h3><div id="bangunan"></div></div>
+      <div class="kotak"><h3 id="judulPasukan">Pasukan</h3><div id="pasukan"></div></div>
+    </div>
+    <div id="kanan">
+      <div class="kotak"><h3>Obrolan</h3>
+        <div id="chatIsi" aria-live="polite"></div>
+        <form id="chatForm"><select id="kanal"><option value="jawa">Jawa</option><option value="wilayah">Wilayah</option></select><input id="teks" maxlength="200" placeholder="Ketik pesan" autocomplete="off"><button>Kirim</button></form>
+      </div>
+      <div class="kotak"><h3>Laporan</h3><div id="laporan"></div></div>
+      <a href="./">Mode Lawan AI</a>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const KUNCI = "babad-online";
+const NAMA_RES = ["🍚", "🪵", "🪙"];
+const IKON = { tombak: "🔱", panah: "🏹", kuda: "🐎", gajah: "🐘" };
+const WARNA = { barat: "#e0a030", tengah: "#d0453a", timur: "#3a8fd0" };
+let token = null, S = null, chatAkhir = 0, pilih = null, selisih = 0, tanda = {};
+try { token = localStorage.getItem(KUNCI); } catch {}
+
+// Semua teks dari pemain lain dipasang lewat textContent, tidak pernah sebagai HTML.
+function el(tag, teks, attr) {
+  const e = document.createElement(tag);
+  if (teks !== undefined) e.textContent = teks;
+  Object.assign(e, attr);
+  return e;
+}
+let toastT;
+function toast(t) {
+  $("toast").textContent = t;
+  $("toast").style.display = "block";
+  clearTimeout(toastT);
+  toastT = setTimeout(() => ($("toast").style.display = "none"), 2500);
+}
+async function api(aksi, isi) {
+  const r = await fetch("api/online/" + aksi, {
+    method: isi ? "POST" : "GET",
+    headers: { ...(token && { Authorization: "Bearer " + token }), ...(isi && { "Content-Type": "application/json" }) },
+    body: isi && JSON.stringify(isi),
+  });
+  const data = await r.json();
+  if (!r.ok) throw Object.assign(new Error(data.galat || "Gagal"), { status: r.status });
+  return data;
+}
+async function aksi(nama, isi) {
+  try {
+    await api(nama, isi);
+    await muat();
+    return true;
+  } catch (e) {
+    toast(e.message);
+    return false;
+  }
+}
+function layar(masuk) {
+  $("masuk").hidden = !masuk;
+  $("main").hidden = masuk;
+}
+let sibuk = false;
+async function muat() {
+  if (!token || sibuk) return;
+  sibuk = true;
+  try {
+    const d = await api("dunia?chat=" + chatAkhir);
+    S = d;
+    selisih = d.waktu - Date.now();
+    layar(false);
+    tampil();
+    // Di HP peta digeser ke keraton sendiri, sekali saja.
+    if (!tanda.geser) {
+      tanda.geser = true;
+      const aku = S.pemain.find((p) => p.id === S.aku.id), box = $("petaBox");
+      box.scrollLeft = (aku.x / 1000) * box.scrollWidth - box.clientWidth / 2;
+    }
+  } catch (e) {
+    if (e.status === 401) {
+      // Token tidak dibuang otomatis: bisa saja server baru pulih dari cadangan.
+      layar(true);
+      toast(e.message);
+      token = null;
+    } else toast("Server tidak bisa dihubungi");
+  } finally {
+    sibuk = false;
+  }
+}
+
+const sisa = (t) => {
+  const d = Math.max(0, Math.round((t - Date.now() - selisih) / 1000));
+  return d >= 60 ? Math.floor(d / 60) + "m " + (d % 60) + "d" : d + "d";
+};
+const biayaTeks = (b) => b.map((v, i) => (v ? NAMA_RES[i] + v : "")).filter(Boolean).join(" ");
+const cukup = (b) => b.every((v, i) => S.aku.res[i] >= v);
+// Panel hanya disusun ulang kalau isinya berubah, supaya angka yang sedang diketik tidak hilang.
+function berubah(nama, nilai) {
+  const s = JSON.stringify(nilai);
+  if (tanda[nama] === s) return false;
+  tanda[nama] = s;
+  return true;
+}
+
+function tampil() {
+  const a = S.aku;
+  $("atas").replaceChildren(
+    el("strong", "🏯 " + a.kerajaan, { className: "chip" }),
+    ...a.res.map((v, i) => el("span", NAMA_RES[i] + " " + v + " (+" + a.laju[i].toFixed(1) + "/d)", { className: "chip" })),
+    el("span", "Lumbung " + a.kapasitas + " · aman " + a.aman, { className: "chip" }),
+    el("span", "👥 " + S.pemain.length + " kerajaan", { className: "chip" }),
+    ...(S.permanen ? [] : [el("span", "⚠ Server belum menyimpan permanen", { className: "chip" })])
+  );
+
+  const R = S.aturan;
+  const barisB = Object.entries(R.bangunan).map(([k, b]) => {
+    const lv = a.bangunan[k], sedang = a.proyek && a.proyek.k === k;
+    const terkunci = k !== "keraton" && lv >= a.bangunan.keraton + 1;
+    return { k, n: b.n, ket: b.ket, lv, sedang, terkunci, bisa: !a.proyek && !terkunci && lv < 10 && cukup(a.biaya[k]), biaya: a.biaya[k] };
+  });
+  if (berubah("bangunan", barisB))
+    $("bangunan").replaceChildren(...barisB.map((b) => {
+      const kiri = el("div");
+      kiri.append(el("div", b.n + " Lv " + b.lv), el("div", b.ket, { className: "kecil" }));
+      const t = el("button", b.sedang ? "" : b.lv >= 10 ? "Maks" : b.terkunci ? "Naikkan Keraton" : "Naik " + biayaTeks(b.biaya), { disabled: !b.bisa });
+      if (b.sedang) t.dataset.sisa = a.proyek.selesai;
+      t.onclick = () => aksi("naik", { bangunan: b.k });
+      const d = el("div", undefined, { className: "baris" });
+      d.append(kiri, t);
+      return d;
+    }));
+
+  $("judulPasukan").textContent = "Pasukan " + a.totalPasukan + "/" + a.batasPasukan;
+  if (berubah("pasukan", [a.pasukan, a.latih]))
+    $("pasukan").replaceChildren(...Object.entries(R.pasukan).map(([k, u]) => {
+      const kiri = el("div");
+      kiri.append(
+        el("div", IKON[k] + " " + u.n + ": " + a.pasukan[k]),
+        el("div", biayaTeks(u.biaya) + (u.menang ? " · unggul lawan " + R.pasukan[u.menang].n : " · kuat tapi mahal"), { className: "kecil" })
+      );
+      const n = el("input", undefined, { type: "number", min: 1, max: 100, value: k === "gajah" ? 1 : 5, className: "kirim" });
+      const t = el("button", "Latih", { disabled: !!a.latih });
+      t.onclick = () => aksi("latih", { jenis: k, n: Number(n.value) });
+      if (a.latih && a.latih.k === k) {
+        t.textContent = "";
+        t.dataset.sisa = a.latih.selesai;
+      }
+      const kanan = el("div");
+      kanan.append(n, " ", t);
+      const d = el("div", undefined, { className: "baris" });
+      d.append(kiri, kanan);
+      return d;
+    }));
+
+  tampilTarget();
+
+  if (berubah("laporan", a.laporan))
+    $("laporan").replaceChildren(...(a.laporan.length ? a.laporan : [{ teks: "Belum ada kabar." }]).map((l) => el("div", l.teks, { className: "baris" })));
+
+  const kotak = $("chatIsi");
+  const bawah = kotak.scrollTop + kotak.clientHeight >= kotak.scrollHeight - 20;
+  for (const c of S.chat) {
+    if (c.id <= chatAkhir) continue;
+    chatAkhir = c.id;
+    const d = el("div");
+    d.append(el("b", (c.kanal === "jawa" ? "" : "[wilayah] ") + c.dari + " (" + c.kerajaan + "): ", { style: "color:" + WARNA[c.asal] }), c.teks);
+    kotak.append(d);
+  }
+  while (kotak.children.length > 200) kotak.firstChild.remove();
+  if (bawah) kotak.scrollTop = kotak.scrollHeight;
+  detikan();
+}
+
+function tampilTarget() {
+  if (!pilih) return;
+  const m = S.pemain.find((p) => p.id === pilih), s = S.sarang.find((x) => x.id === pilih), t = m || s;
+  if (!t) return;
+  const sendiri = pilih === S.aku.id;
+  const lindung = (m && m.perisai) || (s && s.pulih) || 0;
+  if (!berubah("target", [pilih, lindung, m && m.kuasa, S.aku.pasukan])) return;
+  const isi = [el("h3", m ? "🏯 " + m.kerajaan : "☠ " + s.n)];
+  isi.push(el("div", m ? m.nama + " · Jawa " + m.wilayah + " · Keraton Lv " + m.keraton + " · kekuatan " + m.kuasa : "Musuh AI · sekitar " + s.kuat + " orang"));
+  if (lindung) {
+    const p = el("div");
+    const x = el("span");
+    x.dataset.sisa = lindung;
+    p.append(m ? "🛡 Dilindungi perisai " : "Baru dibersihkan, pulih dalam ", x);
+    isi.push(p);
+  }
+  if (!sendiri) {
+    const input = {};
+    const d = el("div", undefined, { className: "baris" });
+    const kiri = el("div");
+    for (const [k, n] of Object.entries(S.aku.pasukan)) {
+      input[k] = el("input", undefined, { type: "number", min: 0, max: n, value: 0, className: "kirim" });
+      const l = el("label", IKON[k] + " ");
+      l.append(input[k], " / " + n + "  ");
+      kiri.append(l);
+    }
+    const semua = el("button", "Semua", { type: "button" });
+    semua.onclick = () => { for (const k in input) input[k].value = S.aku.pasukan[k]; };
+    const serang = el("button", "⚔ Serang", { disabled: !!lindung });
+    serang.onclick = async () => {
+      const pasukan = Object.fromEntries(Object.entries(input).map(([k, i]) => [k, Number(i.value)]));
+      if (await aksi("serang", { target: pilih, pasukan })) toast("Pasukan berangkat!");
+    };
+    const kanan = el("div");
+    kanan.append(semua, " ", serang);
+    d.append(kiri, kanan);
+    isi.push(d);
+  }
+  $("target").replaceChildren(...isi);
+}
+
+function detikan() {
+  for (const e of document.querySelectorAll("[data-sisa]")) e.textContent = sisa(Number(e.dataset.sisa));
+}
+
+/* ---------- peta ---------- */
+const g = $("peta").getContext("2d");
+const DARAT = new Path2D("M30 90L130 50 200 90 300 80 380 130 480 140 560 120 620 90 680 150 790 160 850 200 960 230 975 320 890 310 800 290 680 300 560 280 440 270 330 250 220 230 160 210 60 180Z");
+function gunung(x, y, r) {
+  g.fillStyle = "#5c5348";
+  g.beginPath(); g.moveTo(x - r, y); g.lineTo(x, y - r * 1.1); g.lineTo(x + r, y); g.fill();
+  g.fillStyle = "#3a322b";
+  g.beginPath(); g.moveTo(x, y - r * 1.1); g.lineTo(x + r, y); g.lineTo(x + r * 0.2, y); g.fill();
+}
+function keraton(x, y, warna, level) {
+  const s = 1 + level * 0.05;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  g.fillStyle = "#0005"; g.beginPath(); g.ellipse(0, 6, 17, 6, 0, 0, 7); g.fill();
+  g.fillStyle = "#e8d7a8"; g.fillRect(-11, -6, 22, 12);
+  g.fillStyle = "#5a3a1c"; g.fillRect(-3, -1, 6, 7);
+  for (const [w, t] of [[16, -6], [11, -12], [6, -17]]) {
+    g.fillStyle = warna; g.beginPath(); g.moveTo(-w, t); g.lineTo(0, t - 8); g.lineTo(w, t); g.fill();
+  }
+  g.restore();
+}
+function tulis(t, x, y, warna) {
+  g.font = "bold 11px system-ui"; g.textAlign = "center";
+  g.lineWidth = 3; g.strokeStyle = "#1c130d"; g.strokeText(t, x, y);
+  g.fillStyle = warna; g.fillText(t, x, y);
+}
+function gambar(waktu) {
+  requestAnimationFrame(gambar);
+  if (!S || $("main").hidden) return;
+  g.fillStyle = "#1f4f6b"; g.fillRect(0, 0, 1000, 380);
+  g.strokeStyle = "#ffffff1c"; g.lineWidth = 1.5;
+  for (let y = 25; y < 380; y += 34)
+    for (let x = (y % 68) / 2; x < 1000; x += 90) {
+      const d = Math.sin(waktu / 900 + x + y) * 4;
+      g.beginPath(); g.moveTo(x + d, y); g.quadraticCurveTo(x + 10 + d, y - 5, x + 20 + d, y); g.stroke();
+    }
+  g.fillStyle = "#4f7a36"; g.fill(DARAT);
+  g.strokeStyle = "#d9c58a"; g.lineWidth = 4; g.stroke(DARAT);
+  g.save(); g.clip(DARAT);
+  g.fillStyle = "#3f652c";
+  for (let i = 0; i < 260; i++) { g.beginPath(); g.arc((i * 137) % 1000, 70 + ((i * 89) % 250), 3 + (i % 4), 0, 7); g.fill(); }
+  g.setLineDash([7, 7]); g.strokeStyle = "#f3e6c855"; g.lineWidth = 1.5;
+  for (const x of [350, 680]) { g.beginPath(); g.moveTo(x, 60); g.lineTo(x, 330); g.stroke(); }
+  g.restore();
+  for (const [x, y, r] of [[180, 150, 20], [290, 180, 26], [450, 200, 22], [520, 230, 30], [640, 240, 24], [760, 250, 28], [880, 260, 22]]) gunung(x, y, r);
+  tulis("JAWA BARAT", 200, 60, "#f3e6c8"); tulis("JAWA TENGAH", 500, 75, "#f3e6c8"); tulis("JAWA TIMUR", 820, 105, "#f3e6c8");
+
+  for (const s of S.sarang) {
+    g.globalAlpha = s.pulih ? 0.4 : 1;
+    g.fillStyle = "#6b2a20";
+    g.beginPath(); g.moveTo(s.x - 13, s.y + 5); g.lineTo(s.x, s.y - 14); g.lineTo(s.x + 13, s.y + 5); g.fill();
+    tulis("☠ " + s.n, s.x, s.y + 18, "#ffb4a0");
+    g.globalAlpha = 1;
+  }
+  const semua = [...S.pemain, ...S.sarang];
+  for (const p of S.pemain) {
+    const aku = p.id === S.aku.id;
+    keraton(p.x, p.y, WARNA[p.wilayah], p.keraton);
+    if (p.perisai) {
+      g.strokeStyle = "#9fd8ff"; g.lineWidth = 2; g.fillStyle = "#9fd8ff22";
+      g.beginPath(); g.arc(p.x, p.y - 8, 25, 0, 7); g.fill(); g.stroke();
+    }
+    tulis((aku ? "★ " : "") + p.kerajaan, p.x, p.y + 19, aku ? "#ffe27a" : "#fff");
+  }
+  if (pilih) {
+    const t = semua.find((p) => p.id === pilih);
+    if (t) {
+      g.strokeStyle = "#ffe27a"; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(t.x, t.y + 3, 24 + Math.sin(waktu / 200) * 3, 10, 0, 0, 7); g.stroke();
+    }
+  }
+  const kini = Date.now() + selisih;
+  for (const j of S.jalan) {
+    let a = semua.find((p) => p.id === j.dari), b = semua.find((p) => p.id === j.ke);
+    if (!a || !b) continue;
+    if (j.pulang) [a, b] = [b, a];
+    const q = Math.min(1, Math.max(0, (kini - j.mulai) / (j.tiba - j.mulai)));
+    const x = a.x + (b.x - a.x) * q, y = a.y + (b.y - a.y) * q;
+    const warna = j.dari === S.aku.id ? "#ffe27a" : j.ke === S.aku.id ? "#ff5a4a" : "#ffffff99";
+    g.strokeStyle = warna; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.lineDashOffset = -waktu / 60;
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+    for (let i = 0; i < 3; i++) {
+      const px = x - i * 7 * Math.sign(b.x - a.x || 1), py = y + Math.sin(waktu / 90 + i * 2) * 1.5 + (i % 2) * 4;
+      g.fillStyle = warna; g.beginPath(); g.arc(px, py - 6, 2.5, 0, 7); g.fill();
+      g.fillRect(px - 2, py - 4, 4, 6);
+      g.fillRect(px + 3, py - 11, 1, 14);
+    }
+  }
+}
+requestAnimationFrame(gambar);
+
+$("peta").onclick = (e) => {
+  if (!S) return;
+  const r = e.target.getBoundingClientRect();
+  const x = ((e.clientX - r.left) * 1000) / r.width, y = ((e.clientY - r.top) * 380) / r.height;
+  const dekat = [...S.pemain, ...S.sarang]
+    .map((p) => ({ id: p.id, d: Math.hypot(p.x - x, p.y - 6 - y) }))
+    .sort((a, b) => a.d - b.d)[0];
+  if (dekat && dekat.d < 30) {
+    pilih = dekat.id;
+    tampilTarget();
+    detikan();
+  }
+};
+$("chatForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const teks = $("teks").value;
+  if (teks.trim() && (await aksi("chat", { teks, kanal: $("kanal").value }))) $("teks").value = "";
+};
+$("masuk").onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const d = await api("daftar", { nama: $("nama").value, kerajaan: $("kerajaan").value, wilayah: $("wilayah").value });
+    token = d.token;
+    try { localStorage.setItem(KUNCI, token); } catch { toast("Browser tidak bisa menyimpan akun"); }
+    chatAkhir = 0; tanda = {}; $("chatIsi").replaceChildren();
+    await muat();
+  } catch (err) {
+    toast(err.message);
+  }
+};
+
+layar(!token);
+muat();
+setInterval(() => { if (!document.hidden) muat(); }, 2500);
+setInterval(detikan, 500);
+</script>
+</body>
+</html>
