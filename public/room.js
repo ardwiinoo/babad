@@ -3,7 +3,7 @@
 (()=>{
 const KUNCI_KURSI=['name','ri','era','res','seen','kings','log','had','ruinT','visitor','selB','selT','alert','alertT','urgent','wasRest',
  'jurusManual','pesta','pestaCd','harga','barang','pusaka','azimat','restu','balas','ilmuTani','prisoners','suspect','karavan','takhta',
- 'mati_raja','mati_panglima','ada_raja','ada_panglima','upacara','selamatan','nextRaid','kalah'];
+ 'menang','mati_raja','mati_panglima','ada_raja','ada_panglima','upacara','selamatan','nextRaid','kalah'];
 const WARNA=['#e0a030','#4ab87a','#3a8fd0','#d0453a','#a06ad0','#e07ab0'];
 let ws=null,sesi=null,lobi=null,tujuan=null;
 const host=()=>ROOM&&ROOM.host;
@@ -127,6 +127,8 @@ function mulaiDetak(){
 window.duniaRoom=function(dt){
  if(!(S.time<S.nextSpawn)){S.nextSpawn=S.time+40;for(const [t,[,n]] of Object.entries(PREY))if(S.units.filter(u=>u.type===t).length<n)spawnBeast(t)}
  kembangAI(dt);
+ let juara='';perKursi(()=>{if(!S.menang&&!S.kalah&&S.had&&S.kings.every(tunduk)){S.menang=true;juara=S.name}});
+ if(juara)perKursi(()=>log('👑 '+juara+' mempersatukan Jawa!'));
  perKursi(side=>{
   if(S.kalah)return;
   for(const k of S.kings){const o=man(k.i+1)&&rajaDi(k.i+1,side);const perang=!!o&&o.st==='perang';if(perang&&!k.ancam&&k.st!=='perang'){log('⚔ '+k.n+' menyatakan perang!');S.alertT=S.time;const h=S.blds.find(b=>b.side===k.i+1&&b.type==='keraton');if(h)S.alert=[h.x,h.y]}k.ancam=perang}
