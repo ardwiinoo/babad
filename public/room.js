@@ -126,6 +126,7 @@ function mulaiDetak(){
 /* ---------- aturan dunia saat main bareng ---------- */
 window.duniaRoom=function(dt){
  if(!(S.time<S.nextSpawn)){S.nextSpawn=S.time+40;for(const [t,[,n]] of Object.entries(PREY))if(S.units.filter(u=>u.type===t).length<n)spawnBeast(t)}
+ kembangAI(dt);
  perKursi(side=>{
   if(S.kalah)return;
   for(const k of S.kings){const o=man(k.i+1)&&rajaDi(k.i+1,side);const perang=!!o&&o.st==='perang';if(perang&&!k.ancam&&k.st!=='perang'){log('⚔ '+k.n+' menyatakan perang!');S.alertT=S.time;const h=S.blds.find(b=>b.side===k.i+1&&b.type==='keraton');if(h)S.alert=[h.x,h.y]}k.ancam=perang}
@@ -181,10 +182,10 @@ function terimaDunia(m){
   let selB=0,selT=-1;Object.defineProperty(S,'selB',{configurable:true,enumerable:false,get:()=>selB,set:v=>selB=v});Object.defineProperty(S,'selT',{configurable:true,enumerable:false,get:()=>selT,set:v=>selT=v});
   rapikanLayar();const r=ROOM;begin();ROOM=r;vis=ROOM.vis[ME];look();pusatkan();animasiTamu();return}
  if(m.penuh){S.units=[];S.blds=[];sasaran=new Map()}
- const lamaPanel=JSON.stringify([S.blds.map(b=>[b.id,b.done,b.ruin,b.queue.length,b.tk,b.lv]),S.era,S.res&&Math.floor(S.res.kayu/20),S.kings.map(k=>k.st)]);
+ const kunciPanel=()=>JSON.stringify([S.blds.map(b=>[b.id,b.done,b.ruin,b.queue.length,b.tk,b.lv,!!b.laga,b.jenis,b.taruhan]),S.units.reduce((n,u)=>n+(u.side===ME?u.lvl||1:0),0),S.era,S.res&&Math.floor(S.res.kayu/20),S.kings.map(k=>k.st)]),lamaPanel=kunciPanel();
  terapkan(S,m.d);for(const side in m.p)terapkan(S.P[side],m.p[side]);
  for(const f of m.efek)fx.push(f);for(const f of m.jurus)JFX.push(f);
- if(lamaPanel!==JSON.stringify([S.blds.map(b=>[b.id,b.done,b.ruin,b.queue.length,b.tk,b.lv]),S.era,S.res&&Math.floor(S.res.kayu/20),S.kings.map(k=>k.st)]))panel()}
+ if(lamaPanel!==kunciPanel())panel()}
 function animasiTamu(){
  let t0=performance.now(),lihatT=0;
  const jalan=t=>{const dt=Math.min(.1,(t-t0)/1000);t0=t;
