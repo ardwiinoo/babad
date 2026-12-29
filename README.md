@@ -26,3 +26,12 @@ Kalau host menutup tab, room berakhir.
 ## Catatan
 
 Save game tersimpan di browser pemain (localStorage), bukan di server. Ganti domain atau browser berarti save tidak ikut.
+
+## Versi baru: Perang Tanah Jawa (`public/baru/`)
+
+Gaya perang kerajaan: dalam kastil dan luar kastil, squad 4 hero, pasukan T1-T5, riset, shield.
+
+- `data.js` isi permainan (hero, pasukan, bangunan, riset, wilayah)
+- `inti.js` aturan main dan simulasi perang, tanpa tampilan
+- `gambar.js` gambar kanvas, `layar.js` panel dan sentuhan
+- `aset.webp`, `aset.js` gambar yang dibuat dari versi klasik
