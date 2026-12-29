@@ -90,7 +90,11 @@ const BAS=(()=>{const [x,y]=lonlat(109.88,-7.4);return[
  {id:'bas3',i:3,n:'Bastion Tambang',e:'🪙',b:'Emas & batu +15%',x:x-1090,y:y+455,c:'#c9a227'},
  {id:'bas4',i:4,n:'Bastion Perisai',e:'🛡️',b:'Ketahanan +8%',x:x+1180,y:y+590,c:'#3f7fb0'}]})(),BASTION=BAS[0],DANAU=[455,262],KB=1.75,KBK=1.55;/* pembesaran bastion utama dan bastion kecil */
 /* daerah bastion tidak boleh ditempati kastil atau tambang */
-const zonaBas=(x,y,p=0)=>((x-BASTION.x)/(DANAU[0]*KB+50+p))**2+((y-BASTION.y-20)/(DANAU[1]*KB+50+p))**2<1||BAS.some(b=>!b.utama&&Math.hypot(b.x-x,(b.y-y)*1.25)<265+p);
+const zonaInti=(x,y,p=0)=>((x-BASTION.x)/(DANAU[0]*KB+50+p))**2+((y-BASTION.y-20)/(DANAU[1]*KB+50+p))**2<1||BAS.some(b=>!b.utama&&Math.hypot(b.x-x,(b.y-y)*1.25)<265+p);
+/* jalan batu dari ujung jembatan danau ke tiap bastion kecil */
+const JALAN_BAS=BAS.slice(1).map(b=>{const s=Math.sign(b.x-BASTION.x),t=Math.sign(b.y-BASTION.y),A=[BASTION.x+s*612,BASTION.y+21+t*346],C=[A[0]+s*210,A[1]+t*118],E=[b.x,b.y+26],P=[(C[0]+E[0])/2+s*30,E[1]-t*70],o=[];for(let i=0;i<=22;i++){const f=i/22,u=1-f;o.push([0,1].map(k=>u*u*u*A[k]+3*u*u*f*C[k]+3*u*f*f*P[k]+f*f*f*E[k]))}return o});
+const dekatJalan=(x,y,r)=>Math.abs(x-BASTION.x)<1500&&Math.abs(y-BASTION.y)<1000&&JALAN_BAS.some(j=>j.some(p=>Math.hypot(p[0]-x,(p[1]-y)*1.5)<r));
+const zonaBas=(x,y,p=0)=>zonaInti(x,y,p)||dekatJalan(x,y,165+p);
 const TITIK={beras:{n:'Lahan Padi',i:'🌾'},kayu:{n:'Hutan Jati',i:'🌳'},batu:{n:'Bukit Batu',i:'🪨'},emas:{n:'Urat Emas',i:'🪙'},bandit:{n:'Sarang Begal',i:'🗡️'}};
 
 const MISI=[

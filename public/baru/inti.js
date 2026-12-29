@@ -33,7 +33,7 @@ const killAwal=q=>Math.round(Math.pow(q.lv,2.6)*(14+Math.random()*16));
 function tempat(syarat,jarak=110,dekat,rad,tepi=70){
  for(let c=0;c<900;c++){const j=c>500?jarak*.6:jarak;let x,y;
   if(dekat){const a=Math.random()*6.28,r=110+Math.random()*(rad*(1+c/300));x=dekat[0]+Math.cos(a)*r;y=dekat[1]+Math.sin(a)*r*.7}else{x=Math.random()*DW;y=Math.random()*DH}
-  if(!didarat(x,y,c>500?tepi*.5:tepi)||syarat&&!syarat(x,y)||zonaBas(x,y,20)||S.bar.some(b=>b.fase==='kemah'&&Math.hypot(b.x-x,b.y-y)<115))continue;
+  if(!didarat(x,y,c>500?tepi*.5:tepi)||syarat&&!syarat(x,y)||zonaBas(x,y,120)||S.bar.some(b=>b.fase==='kemah'&&Math.hypot(b.x-x,b.y-y)<115))continue;
   if(GUNUNG.some(g=>Math.hypot(g.x-x,(g.y-60-y)*1.5)<205*g.k+20))continue;
   if(Math.hypot(S.x-x,S.y-y)<Math.max(j,170)||S.kota.some(k=>Math.hypot(k.x-x,k.y-y)<Math.max(j,170))||S.titik.some(k=>Math.hypot(k.x-x,k.y-y)<Math.min(j,115)))continue;
   return[x,y]}
@@ -356,7 +356,7 @@ function siaran(){const L=[];S.bst.forEach((B,i)=>{if(perangBas(B)||B.fase==='an
 
 /* ---------- teleport ---------- */
 const HARGA_TELE=30;
-function bolehTele(x,y){if(!didarat(x,y,38))return'Harus di darat, agak jauh dari pantai.';if(zonaBas(x,y))return'Daerah Bastion tidak boleh ditempati.';if(GUNUNG.some(g=>Math.hypot(g.x-x,(g.y-60-y)*1.5)<195*g.k+20))return'Ada gunung di sini.';if(S.kota.some(k=>Math.hypot(k.x-x,k.y-y)<150))return'Terlalu dekat dengan kastil lain.';if(S.bar.some(b=>b.musuh&&b.fase==='kemah'&&Math.hypot(b.x-x,b.y-y)<110))return'Tempat ini sudah dipesan kemah lawan. Usir dulu.';return''}
+function bolehTele(x,y){if(!didarat(x,y,38))return'Harus di darat, agak jauh dari pantai.';if(zonaBas(x,y,90))return'Daerah Bastion tidak boleh ditempati.';if(GUNUNG.some(g=>Math.hypot(g.x-x,(g.y-60-y)*1.5)<195*g.k+20))return'Ada gunung di sini.';if(S.kota.some(k=>Math.hypot(k.x-x,k.y-y)<150))return'Terlalu dekat dengan kastil lain.';if(S.bar.some(b=>b.musuh&&b.fase==='kemah'&&Math.hypot(b.x-x,b.y-y)<110))return'Tempat ini sudah dipesan kemah lawan. Usir dulu.';return''}
 function dekatDengan(o){let b=null,m=1e9;for(let r=o.utama?520:o.b!==undefined?230:155;r<2400&&!b;r+=40)for(let i=0;i<30;i++){const a=i/30*6.283,x=o.x+Math.cos(a)*r,y=o.y+Math.sin(a)*r;if(!bolehTele(x,y)){const d=Math.hypot(x-S.x,y-S.y);if(d<m){m=d;b=[x,y]}}}return b}
 
 /* ---------- perintah pemain ---------- */
@@ -389,7 +389,7 @@ function simpan(){try{localStorage.setItem(KUNCI,JSON.stringify(S))}catch(e){}}
 /* simpanan versi pertama dipindah ke pulau yang lebih besar; pasukan di luar dipulangkan */
 function naikVersi(){const t=kini(),k=SKALA;for(const b of S.bar)if(!b.musuh){for(const u of b.u)u.p.forEach((v,x)=>S.pas[HERO[u.h].t][x]+=v);dapat(b.muat||{})}S.bar=[];
  S.x*=k;S.y*=k;delete S.lompat;for(const o of [...S.kota,...S.titik]){o.x*=k;o.y*=k;delete o.lompat}
- const lama=S.bas?.raja,sela=(o,j,p=60)=>!didarat(o.x,o.y,p)||zonaBas(o.x,o.y,10)||GUNUNG.some(g=>Math.hypot(g.x-o.x,(g.y-60-o.y)*1.5)<195*g.k+20)||S.kota.some(q=>q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<j)||o!==S&&Math.hypot(S.x-o.x,S.y-o.y)<j;
+ const lama=S.bas?.raja,sela=(o,j,p=60)=>!didarat(o.x,o.y,p)||zonaBas(o.x,o.y,100)||GUNUNG.some(g=>Math.hypot(g.x-o.x,(g.y-60-o.y)*1.5)<195*g.k+20)||S.kota.some(q=>q!==o&&Math.hypot(q.x-o.x,q.y-o.y)<j)||o!==S&&Math.hypot(S.x-o.x,S.y-o.y)<j;
  S.bst=bstBaru(t);if(lama)S.bst[0].raja=lama;delete S.bas;
  for(const o of [...S.kota,S]){const tp=o===S?680:260;if(sela(o,300,tp)){const [x,y]=tempat(null,320,[o.x,o.y],1500,tp+30);o.x=x;o.y=y}}
  for(const [i,w] of WIL.entries())for(const n of w.ad)if(!S.kota.some(k=>k.n==='Adipati '+n)){const [x,y]=tempat((x,y)=>wilayahDi(x,y)===i,420,[w.x,w.y],1700,260);S.kota.push({id:S.id++,w:i,n:'Adipati '+n,x,y,lv:3+acak(6),isi:1,harta:1,benteng:100,kill:0,perisai:0,laju:.7+Math.random()*.6})}
