@@ -16,6 +16,8 @@ h1,h2,h3{font-family:var(--judul);margin:0;line-height:1.15;text-wrap:balance}
 .pil{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 9px;border-radius:16px;background:#0009;border:1px solid #ffffff1c;font-weight:700;font-size:12.5px;white-space:nowrap}
 #sumber{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}#sumber span{background:#0009;border-radius:6px;padding:3px 6px;font-weight:700;font-size:12.5px;white-space:nowrap;position:relative;overflow:hidden;text-align:center}#sumber i{position:absolute;left:0;bottom:0;height:2px;background:var(--emas);font-style:normal}#sumber .penuh{color:#ffb38a}
 #misi{align-self:flex-start;display:flex;align-items:center;gap:7px;max-width:100%;min-height:34px;padding:4px 11px 4px 9px;border-radius:17px;background:#1b110ae0;border:1px solid var(--emas2);font-size:12.5px;text-align:left}#misi.siap{background:linear-gradient(90deg,#8a5a14,#c08a26);border-color:#ffe08a;font-weight:700}
+#bas{position:relative;overflow:hidden;min-height:34px;padding:4px 12px;border-radius:17px;background:#1b110ae0;border:1px solid var(--emas2);font-size:12.5px;font-weight:700}#bas.buka{background:#6a1c10;border-color:#ff9a4a}#bas i{position:absolute;left:0;bottom:0;height:4px;background:#ffb03a}
+#tambal{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));min-width:210px;z-index:2}.bar.besar{height:13px;border-radius:7px;margin-top:5px}
 #bahaya{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 70px 12px #ff2a10;opacity:0}#bahaya.aktif{animation:denyut 1.1s infinite alternate}@keyframes denyut{from{opacity:.15}to{opacity:.7}}
 /* barisan pasukan */
 #jalur{position:fixed;right:8px;top:calc(150px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;width:138px}
@@ -57,9 +59,9 @@ table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:5px 4px
 <canvas id="c"></canvas><div id="bahaya"></div>
 <div id="hud" hidden>
 <div id="atas"><div id="baris1"><button id="aku" data-a="panel:profil"><canvas width="88" height="88"></canvas><span style="min-width:0"><b></b><small class="angka"></small></span></button><button class="pil" id="shield" data-a="panel:shield"></button><button class="pil angka" id="mata" data-a="panel:hero"></button></div>
-<div id="sumber" class="angka"></div><button id="misi" data-a="misi"></button></div>
+<div id="sumber" class="angka"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button id="misi" data-a="misi"></button><button id="bas" data-a="bas" hidden></button></div></div>
 <div id="antrian"></div><div id="jalur"></div>
-<button id="cari" data-a="panel:cari" aria-label="Cari sasaran" hidden>🔍</button><button id="rumah" data-a="rumah" hidden></button>
+<button id="tambal" class="tb mr" data-a="tambal" hidden></button><button id="cari" data-a="panel:cari" aria-label="Cari sasaran" hidden>🔍</button><button id="rumah" data-a="rumah" hidden></button>
 <nav id="bawah"><button id="ganti" data-a="ganti"></button><button data-a="panel:hero"><span>🎭</span>Hero</button><button data-a="panel:squad"><span>🚩</span>Squad</button><button data-a="panel:riset"><span>📜</span>Riset</button><button data-a="panel:peta"><span>🗺️</span>Jawa</button><button id="nLapor" data-a="panel:lapor"><span>📯</span>Laporan</button></nav></div>
 <div id="adu"><div class="kpl"><div><b id="aA"></b><small id="nA" class="angka"></small></div><div id="ronde"></div><div><b id="aB"></b><small id="nB" class="angka"></small></div></div><div class="kaki"><button class="tb sp" data-a="laju" id="laju">Laju 1×</button><button class="tb sp" data-a="lompat">Lompati ⏭</button></div></div>
 <div id="tirai" data-a="tutup"></div><section id="lembar" role="dialog" aria-modal="true"><header><h2 id="jd"></h2><button class="tutup" data-a="tutup" aria-label="Tutup">✕</button></header><div id="isi"></div></section>

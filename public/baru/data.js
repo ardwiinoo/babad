@@ -29,7 +29,7 @@ const lamaBangun=(id,lv)=>Math.round(8*BANGUN[id].w*Math.pow(1.62,lv-1));
 
 const RISET={
  kapasitas:{n:'Panji Besar',i:'🚩',d:'Pasukan yang dibawa tiap hero',v:6,m:10,u:'%'},
- barisan:{n:'Jalur Gerak',i:'🥁',d:'Jumlah squad yang bisa keluar bersamaan',v:1,m:2,u:' squad',buka:[3,7]},
+ barisan:{n:'Jalur Gerak',i:'🥁',d:'Batas kirim squad bersamaan',v:1,m:4,u:'× kirim',buka:[3,5,8,11]},
  inf:{n:'Ilmu Tombak',i:'🛡️',d:'Serangan infanteri',v:5,m:10,u:'%'},
  kav:{n:'Ilmu Turangga',i:'🐎',d:'Serangan kavaleri',v:5,m:10,u:'%'},
  pan:{n:'Ilmu Panah',i:'🏹',d:'Serangan pemanah',v:5,m:10,u:'%'},
@@ -81,6 +81,7 @@ const WIL=[
  {n:'Demak',p:[110.75,-7.02],c:'#0f8a8a',raja:'Sunan Demak',ad:['Jepara','Pati','Semarang'],b:'kayu'},
  {n:'Galuh',p:[108.72,-7.38],c:'#c8641e',raja:'Maharesi Galuh',ad:['Kawali','Cirebon','Tegal'],b:'batu'},
  {n:'Singhasari',p:[112.72,-7.86],c:'#c94f8c',raja:'Sang Amurwa',ad:['Tumapel','Pasuruan','Lumajang'],b:'batu'}].map(w=>{const [x,y]=lonlat(...w.p);return{...w,x,y}});
+const BASTION=(()=>{const [x,y]=lonlat(109.62,-7.3);return{id:'bas',n:'Bastion Tanah Jawa',x,y}})();
 const TITIK={beras:{n:'Lahan Padi',i:'🌾'},kayu:{n:'Hutan Jati',i:'🌳'},batu:{n:'Bukit Batu',i:'🪨'},emas:{n:'Urat Emas',i:'🪙'},bandit:{n:'Sarang Begal',i:'🗡️'}};
 
 const MISI=[
@@ -93,7 +94,8 @@ const MISI=[
  {t:'Riset Panji Besar level 1',f:S=>(S.riset.kapasitas||0)>=1,ke:['panel','riset'],h:{beras:600,emas:400}},
  {t:'Latih pasukan T2',f:S=>(S.tierMaks||0)>=1,ke:['b','barak'],h:{wahyu:5}},
  {t:'Kalahkan Sarang Begal level 4',f:S=>S.maksBegal>=5,ke:['cari','bandit'],h:{wahyu:10,permata:30}},
- {t:'Riset Jalur Gerak (2 squad)',f:S=>(S.riset.barisan||0)>=1,ke:['panel','riset'],h:{permata:50}},
+ {t:'Kirim squad ke perang Bastion',f:S=>S.ikutBas>0,ke:['panel','bastion'],h:{wahyu:5,permata:30}},
+ {t:'Riset Jalur Gerak (2× kirim)',f:S=>(S.riset.barisan||0)>=1,ke:['panel','riset'],h:{permata:50}},
  {t:'Menangkan serangan ke kastil adipati',f:S=>S.menangKota>0,ke:['peta'],h:{wahyu:10,permata:50}},
  {t:'Naikkan Keraton ke level 6',f:S=>S.b.keraton>=6,ke:['b','keraton'],h:{wahyu:15,permata:50}},
  {t:'Latih pasukan T3',f:S=>(S.tierMaks||0)>=2,ke:['b','barak'],h:{wahyu:10,emas:3000}},
