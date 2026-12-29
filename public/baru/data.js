@@ -62,26 +62,34 @@ const HERO={
 const IKATAN={pandawa:{n:'Darah Pandawa',d:'+10% serangan',a:.1,h:0},panah:{n:'Guru & Murid',d:'+8% serangan',a:.08,h:0},kurawa:{n:'Kubu Seberang',d:'+12% ketahanan',a:0,h:.12},tanah:{n:'Tanah Jawa',d:'+5% serangan, +7% ketahanan',a:.05,h:.07}};
 
 /* ---------- peta pulau Jawa ---------- */
-const DW=5200,DH=1960;
-const lonlat=(o,l)=>[(o-104.98)*536,(-l-5.72)*620];
+const SKALA=1.9,DW=9880,DH=3724;/* pulau 1,9 kali lebih besar dari versi pertama */
+const lonlat=(o,l)=>[(o-104.98)*536*SKALA,(-l-5.72)*620*SKALA];
 const GARIS=[[105.22,-6.78],[105.5,-6.5],[105.82,-6.38],[105.86,-6.05],[106.05,-5.88],[106.4,-5.98],[106.75,-6.08],[107,-5.93],[107.35,-5.98],[107.65,-6.2],[108,-6.28],[108.3,-6.26],[108.55,-6.6],[108.72,-6.8],[109.1,-6.86],[109.6,-6.88],[110,-6.91],[110.4,-6.95],[110.65,-6.66],[110.9,-6.42],[111.08,-6.6],[111.28,-6.7],[111.6,-6.62],[112,-6.8],[112.5,-6.88],[112.75,-7.2],[112.86,-7.55],[113.2,-7.72],[113.7,-7.7],[114,-7.6],[114.35,-7.75],[114.45,-7.95],[114.38,-8.35],[114.58,-8.75],[114.3,-8.65],[113.9,-8.6],[113.4,-8.42],[112.9,-8.38],[112.4,-8.36],[111.9,-8.3],[111.4,-8.35],[111,-8.22],[110.6,-8.12],[110.2,-7.97],[109.8,-7.82],[109.4,-7.74],[109,-7.72],[108.6,-7.77],[108.3,-7.82],[107.8,-7.67],[107.4,-7.52],[106.9,-7.42],[106.5,-7.38],[106.4,-7.02],[106,-6.86],[105.6,-6.86]].map(p=>lonlat(...p));
 /* garis pantai dibuat bergerigi dengan membagi tiap ruas; selalu sama tiap kali */
 const PANTAI=(()=>{let s=77;const r=()=>(s=(s*16807)%2147483647)/2147483647-.5;let p=GARIS;for(let k=0;k<3;k++){const q=[];p.forEach((a,i)=>{const b=p[(i+1)%p.length],d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=r()*d*.22;q.push(a,[(a[0]+b[0])/2-(b[1]-a[1])/d*n,(a[1]+b[1])/2+(b[0]-a[0])/d*n])});p=q}return p})();
 function didarat(x,y,tepi=0){let c=false;for(let i=0,j=PANTAI.length-1;i<PANTAI.length;j=i++){const [a,b]=PANTAI[i],[p,q]=PANTAI[j];if(b>y!==q>y&&x<(p-a)*(y-b)/(q-b)+a)c=!c}
  if(!c||!tepi)return c;return GARIS_DEKAT(x,y)>tepi}
 const GARIS_DEKAT=(x,y)=>{let m=1e9;for(const [a,b] of PANTAI){const d=Math.hypot(a-x,b-y);if(d<m)m=d}return m};
-const GUNUNG=[['Salak',106.72,-6.74,3,.6],['Gede',107.06,-6.85,1,.72],['Papandayan',107.72,-7.22,2,.7],['Ciremai',108.42,-6.98,1,.8],['Slamet',109.2,-7.24,1,.95],['Sindoro',109.99,-7.28,3,.62],['Merapi',110.5,-7.45,0,.95],['Muria',110.88,-6.68,2,.6],['Lawu',111.2,-7.62,1,.85],['Wilis',111.72,-7.86,3,.65],['Kelud',112.3,-8.1,2,.65],['Semeru',113.05,-8.08,1,1],['Argopuro',113.6,-7.98,3,.7],['Raung',114.02,-8.12,0,.85]].map(([n,o,l,g,k])=>{const [x,y]=lonlat(o,l);return{n,x,y,g,k}});
+const GUNUNG=[['Salak',106.72,-6.74,3,.6],['Gede',107.06,-6.85,1,.72],['Papandayan',107.72,-7.22,2,.7],['Ciremai',108.42,-6.98,1,.8],['Slamet',108.93,-7.2,1,.95],['Merapi',110.86,-7.42,0,.95],['Muria',110.88,-6.68,2,.6],['Lawu',111.2,-7.62,1,.85],['Wilis',111.72,-7.86,3,.65],['Kelud',112.3,-8.1,2,.65],['Semeru',113.05,-8.08,1,1],['Argopuro',113.6,-7.98,3,.7],['Raung',114.02,-8.12,0,.85]].map(([n,o,l,g,k])=>{const [x,y]=lonlat(o,l);return{n,x,y,g,k:k*1.75}});
 const WIL=[
  {n:'Banten',p:[106.02,-6.36],c:'#c4432f',raja:'Sultan Banten',ad:['Tirtayasa','Lebak','Pandeglang'],b:'emas'},
  {n:'Pajajaran',p:[107.3,-6.55],c:'#2f7a4a',raja:'Prabu Pajajaran',ad:['Pakuan','Sumedang Larang','Cianjur'],b:'beras'},
- {n:'Mataram',p:[110.15,-7.68],c:'#c58a1c',raja:'Panembahan Mataram',ad:['Kotagede','Bagelen','Pajang'],b:'beras'},
+ {n:'Mataram',p:[110.5,-7.82],c:'#c58a1c',raja:'Panembahan Mataram',ad:['Kotagede','Bagelen','Pajang'],b:'beras'},
  {n:'Kediri',p:[111.75,-7.55],c:'#7a4a9a',raja:'Sri Aji Kediri',ad:['Ponorogo','Madiun','Tulungagung'],b:'kayu'},
  {n:'Majapahit',p:[112.42,-7.22],c:'#b8332f',raja:'Bhre Majapahit',ad:['Tuban','Lamongan','Surabaya'],b:'emas'},
  {n:'Blambangan',p:[114.05,-8.42],c:'#2f66a8',raja:'Adipati Blambangan',ad:['Jember','Panarukan','Macan Putih'],b:'kayu'},
  {n:'Demak',p:[110.75,-7.02],c:'#0f8a8a',raja:'Sunan Demak',ad:['Jepara','Pati','Semarang'],b:'kayu'},
- {n:'Galuh',p:[108.72,-7.38],c:'#c8641e',raja:'Maharesi Galuh',ad:['Kawali','Cirebon','Tegal'],b:'batu'},
+ {n:'Galuh',p:[108.5,-7.42],c:'#c8641e',raja:'Maharesi Galuh',ad:['Kawali','Cirebon','Tegal'],b:'batu'},
  {n:'Singhasari',p:[112.72,-7.86],c:'#c94f8c',raja:'Sang Amurwa',ad:['Tumapel','Pasuruan','Lumajang'],b:'batu'}].map(w=>{const [x,y]=lonlat(...w.p);return{...w,x,y}});
-const BASTION=(()=>{const [x,y]=lonlat(109.62,-7.3);return{id:'bas',n:'Bastion Tanah Jawa',x,y}})();
+/* Bastion utama di tengah Jawa, di pulau kecil yang dikelilingi danau, dijaga empat bastion kecil */
+const BAS=(()=>{const [x,y]=lonlat(109.88,-7.4);return[
+ {id:'bas0',i:0,utama:1,n:'Bastion Tanah Jawa',e:'👑',b:'Produksi +25% dan serangan +10%',x,y},
+ {id:'bas1',i:1,n:'Bastion Pandai Besi',e:'⚒️',b:'Serangan +8%',x:x-560,y:y-255,c:'#c8641e'},
+ {id:'bas2',i:2,n:'Bastion Lumbung',e:'🌾',b:'Beras & kayu +15%',x:x+560,y:y-255,c:'#5a9a3a'},
+ {id:'bas3',i:3,n:'Bastion Tambang',e:'🪙',b:'Emas & batu +15%',x:x-560,y:y+275,c:'#c9a227'},
+ {id:'bas4',i:4,n:'Bastion Perisai',e:'🛡️',b:'Ketahanan +8%',x:x+560,y:y+275,c:'#3f7fb0'}]})(),BASTION=BAS[0],DANAU=[455,262];
+/* daerah bastion tidak boleh ditempati kastil atau tambang */
+const zonaBas=(x,y,p=0)=>((x-BASTION.x)/(DANAU[0]+30+p))**2+((y-BASTION.y-12)/(DANAU[1]+30+p))**2<1||BAS.some(b=>!b.utama&&Math.hypot(b.x-x,(b.y-y)*1.25)<165+p);
 const TITIK={beras:{n:'Lahan Padi',i:'🌾'},kayu:{n:'Hutan Jati',i:'🌳'},batu:{n:'Bukit Batu',i:'🪨'},emas:{n:'Urat Emas',i:'🪙'},bandit:{n:'Sarang Begal',i:'🗡️'}};
 
 const MISI=[
