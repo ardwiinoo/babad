@@ -228,7 +228,8 @@ suasana();if(serang)gempurDalam(serang);
 const lencanaDi=id=>{const [x,y]=kpos(...LETAK[id]);return id==='keraton'?[x-122,y+34]:id==='alun'?[x-2,y+92]:id==='tembok'?[x-14,y+44]:[x-58,y+24]};
 const bisaNaik=id=>S.b[id]<MAKS&&(id==='keraton'?S.b[id]<2||S.b.tembok>=S.b[id]-1:S.b[id]<S.b.keraton)&&cukup(harga(id,S.b[id]));
 /* pengepung di seberang jembatan, batu api ke gapura, dan panah balasan dari menara */
-function gempurDalam(b){const [gx,gy]=kpos(4.02,1.5),rusak=1-S.gp,siaga=b.tahap==='tempur',L=[],[ex,ey]=kpos(5.5,1.5);
+const diLuar=b=>b.tahap==='laga'&&LAGA[b.id]?.jn.slice(2,4).some(j=>j.hp>0);/* pertempuran masih di depan menara */
+function gempurDalam(b){const [gx,gy]=kpos(4.02,1.5),rusak=1-S.gp,siaga=diLuar(b),L=[],[ex,ey]=kpos(5.5,1.5);
  if(!siaga)kobaran(gx,gy,[[-40,-20,54],[34,-26,56],[-22,-62,48],[22,-70,46],[-6,8,40],[46,10,42],[-48,14,40]].slice(0,3+Math.ceil(rusak*4)),1+rusak*.5,56);
  const js=b.u.flatMap(u=>{const j=TIPE[HERO[u.h].t].s[u.p.reduce((m,v,i)=>v>0?i:m,0)],n=Math.min(9,Math.ceil(hitung(u.p)/45));return Array(n).fill(j)}),mesin=js.filter(j=>j==='lontar'||j==='cetbang'),orang=js.filter(j=>j!=='lontar'&&j!=='cetbang');
  orang.slice(0,24).forEach((j,i)=>{const maju=i<4&&!siaga,[x,y]=kpos((maju?4.3:4.95)+Math.floor(i/6)*.21,(maju?1.28:1)+(i%6)*(maju?.13:.2));L.push([y,()=>{oval(g,'#0003',x,y,11,4);spr(g,'u_c_'+j+'_'+(8+Math.floor((jam*6+i*1.3)*1.9)%8),x,y,.72,true)}])});
@@ -348,7 +349,7 @@ function garisNyawa(x,y,w,f,c,t,sk){if(S.contoh)return;const z=(sk||Math.max(1,.
 function tempatKepung(i,o){/* kalau kastil di tepi laut, pengepung mencari sisi yang kering */
  const l=118+(i>>1)*56,k=[[l,72],[-l,72],[l+46,14],[-l-46,14],[l,-70],[-l,-70]];for(let n=0;n<k.length;n++){const [a,b]=k[(n+(i%2?0:1))%k.length];if(didarat(o.x+a,o.y+b+18))return[o.x+a,o.y+b+(i>>1)*14]}return[o.x+l,o.y+72]}
 /* suasana kastil yang sedang dikepung */
-function kepungan(o,ku,t){const L=S.bar.filter(b=>b.fase==='kepung'&&(ku?b.aksi==='serbu':b.ke===o.id&&b.aksi!=='serbu'));if(!L.length)return;const gp=ku?S.gp:o.gp??1,siaga=L.some(b=>b.tahap==='tempur');
+function kepungan(o,ku,t){const L=S.bar.filter(b=>b.fase==='kepung'&&(ku?b.aksi==='serbu':b.ke===o.id&&b.aksi!=='serbu'));if(!L.length)return;const gp=ku?S.gp:o.gp??1,siaga=L.some(b=>diLuar(b));
  const q=1.12,titik=[[-44,-14],[42,-18],[-14,-52],[22,-46],[2,-80],[-30,8],[34,10]].map(([a,b],i)=>[a*q,b*q,(34+(i%3)*9)*q]);
  oval(g,'rgba(30,18,10,.28)',o.x,o.y+20*q,120*q,46*q);if(siaga){lidahApi(o.x-44*q,o.y-6,30*q);lidahApi(o.x+46*q,o.y-10,28*q,.4)}else kobaran(o.x,o.y,titik.slice(0,3+Math.ceil((1-gp)*4)),1+(1-gp)*.45,60*q);
  for(const [i,b] of L.entries()){const [x,y]=tempatKepung(i,o);if(siaga)for(let n=0;n<6;n++)spr(g,'u_'+(ku||o.tunduk?'a':'c')+'_'+['pedang','tombak','panah'][n%3]+'_'+(8+Math.floor((jam*6+n)*1.9)%8),x+(x>o.x?-34:34)+(n%2)*10,y-16+n*6,.5,x<o.x);for(let n=0;n<2;n++)batuApi(x+(n?14:-10),y-26,o.x+(n?26:-24)*q,o.y-(24+n*26)*q,i*.31+n*.5,80,.6);anakPanah(o.x+(x>o.x?50:-50)*q,o.y-70*q,x,y-8,i*.4);anakPanah(o.x,o.y-80*q,x+20,y-4,i*.4+.6)}

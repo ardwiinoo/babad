@@ -35,5 +35,6 @@ Gaya perang kerajaan: dalam kastil dan luar kastil, squad 4 hero, pasukan T1-T5,
 
 - `data.js` isi permainan (hero, pasukan, bangunan, riset, wilayah)
 - `inti.js` aturan main dan simulasi perang, tanpa tampilan
+- `laga.js` perang di benteng: gelombang, menara, pos hero, dan hasilnya; `kepung.js` layar langsungnya
 - `gambar.js` gambar kanvas, `layar.js` panel dan sentuhan
 - `aset.webp`, `aset.js` gambar yang dibuat dari versi klasik
