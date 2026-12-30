@@ -89,6 +89,16 @@ const BAS=(()=>{const [x,y]=lonlat(109.88,-7.4);return[
  {id:'bas2',i:2,n:'Bastion Lumbung',e:'🌾',b:'Beras & kayu +15%',x:x+1180,y:y-560,c:'#5a9a3a'},
  {id:'bas3',i:3,n:'Bastion Tambang',e:'🪙',b:'Emas & batu +15%',x:x-1090,y:y+455,c:'#c9a227'},
  {id:'bas4',i:4,n:'Bastion Perisai',e:'🛡️',b:'Ketahanan +8%',x:x+1180,y:y+590,c:'#3f7fb0'}]})(),BASTION=BAS[0],DANAU=[455,262],KB=1.75,KBK=1.55;/* pembesaran bastion utama dan bastion kecil */
+/* gelar: tiap bastion memberi satu gelar beserta buff-nya, dan memegang beberapa sekaligus menambah gelar kehormatan */
+const GELAR=[{n:'Raja Tanah Jawa',e:'👑',f:{panen:25,serang:10}},{n:'Empu Pandai Besi',e:'⚒️',f:{serang:8}},{n:'Demang Lumbung',e:'🌾',f:{beras:15,kayu:15}},{n:'Juragan Tambang',e:'🪙',f:{emas:15,batu:15}},{n:'Senapati Benteng',e:'🛡️',f:{tahan:8}}];
+const HORMAT=[{min:2,n:'Adipati Agung',e:'🎖️',f:{latih:12}},{min:3,n:'Tumenggung Agung',e:'🏵️',f:{langkah:12}},{min:4,n:'Panglima Empat Penjuru',e:'🔱',f:{serang:6,tahan:6}}];
+/* jabatan yang bisa dibagikan Raja Tanah Jawa. Yang terakhir hukuman untuk musuh */
+const JABATAN=[{id:'patih',n:'Mahapatih',e:'📯',f:{serang:6},d:'Sekutu yang mengatur siasat perang'},{id:'senapati',n:'Senapati Agung',e:'🗡️',f:{tahan:6},d:'Sekutu yang memimpin pertahanan'},{id:'bendahara',n:'Bendahara Keraton',e:'📜',f:{panen:8},d:'Sekutu yang mengurus upeti'},{id:'berontak',n:'Pemberontak',e:'⛓️',musuh:1,d:'Musuh yang dicap pemberontak: serangan dan ketahanannya turun 15%'}];
+/* titah Raja Tanah Jawa untuk seluruh pulau */
+const UPETI=[{id:0,n:'Upeti ringan',e:'🪙',k:.12,d:'Semua kerajaan setor sedikit. Tidak ada yang tersinggung.'},{id:1,n:'Upeti berat',e:'💰',k:.3,d:'Setoran dua setengah kali lipat, tapi kerajaan lain dendam dan lebih sering menyerbumu.'}];
+const BERKAH=[{id:'panen',n:'Panen raya',e:'🌾',f:{panen:30},d:'Produksi +30% untukmu, dan harta semua kerajaan pulih, jadi rampasan ikut besar.'},{id:'genderang',n:'Genderang perang',e:'🥁',f:{serang:12},d:'Serangan +12% untuk semua kerajaan, termasuk kamu.'},{id:'damai',n:'Damai agung',e:'🕊️',f:{latih:25},d:'Tidak ada yang menyerbu kastil siapa pun, dendam mereda, dan latihanmu 25% lebih cepat. Batal kalau kamu menyerang kastil.'}];
+const NAMA_BUFF={panen:'semua produksi',serang:'serangan',tahan:'ketahanan',latih:'kecepatan latih',langkah:'kecepatan jalan',beras:'beras',kayu:'kayu',batu:'batu',emas:'emas'};
+const tulisBuff=f=>Object.entries(f).map(([k,v])=>NAMA_BUFF[k]+' +'+v+'%').join(', ');
 /* daerah bastion tidak boleh ditempati kastil atau tambang */
 const zonaInti=(x,y,p=0)=>((x-BASTION.x)/(DANAU[0]*KB+50+p))**2+((y-BASTION.y-20)/(DANAU[1]*KB+50+p))**2<1||BAS.some(b=>!b.utama&&Math.hypot(b.x-x,(b.y-y)*1.25)<265+p);
 /* jalan batu dari ujung jembatan danau ke tiap bastion kecil */

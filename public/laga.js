@@ -78,9 +78,9 @@ const kuatTembok=(L,lv)=>jepit(Math.pow(satuan(L)/satuan(lv),.5),.45,2.4);
 const heroRumah=()=>Object.keys(S.hero).filter(h=>!heroSibuk(h)).sort((a,b)=>S.hero[b].lv+S.hero[b].st*3-S.hero[a].lv-S.hero[a].st*3);
 function pasukanJaga(){return JENIS.map(j=>{const c=heroRumah().find(h=>HERO[h].t===j),a=c?S.hero[c]:{lv:1,st:1};return{h:c||Object.keys(HERO).find(h=>HERO[h].t===j),lv:a.lv,st:a.st,p:[...S.pas[j]]}}).filter(u=>hitung(u.p)>0)}
 const heroJagaKota=q=>pasukanAI(q.lv,1,q.id).slice(0,q.raja?3:2).map(u=>({h:u.h,lv:u.lv,st:u.st}));
-const siapSerang=(us,q)=>({id:q.id,lv:q.lv,ku:0,w:q.w,serang:us,bonusS:bonusku(),kaliS:1.12,jaga:lawanKota(q),bonusJ:{...bonusAI(q.lv),tembok:q.lv*1.5},gerbang:q.gp??1,kuat:q.raja?1.3:.9,heroJ:heroJagaKota(q)});
+const siapSerang=(us,q)=>({id:q.id,lv:q.lv,ku:0,w:q.w,serang:us,bonusS:bonusku(),kaliS:1.12,jaga:lawanKota(q),bonusJ:{...bonusKota(q),tembok:q.lv*1.5},gerbang:q.gp??1,kuat:q.raja?1.3:.9,heroJ:heroJagaKota(q)});
 function lagaBaru(b){const q=S.kota.find(o=>o.id===b.ke);
- if(b.musuh){const L=buatLaga({id:b.id,lv:b.lv,ku:1,w:S.ri,serang:b.u,bonusS:bonusAI(b.lv),kaliS:1.16,jaga:pasukanJaga(),bonusJ:{...bonusku(),tembok:S.b.tembok*2},gerbang:S.gp,kuat:kuatTembok(S.b.tembok,b.lv),heroJ:heroRumah().slice(0,4).map(h=>({h,...S.hero[h]}))});L.gpLama=S.gp;return L}
+ if(b.musuh){const L=buatLaga({id:b.id,lv:b.lv,ku:1,w:S.ri,serang:b.u,bonusS:q?bonusKota(q,b.lv):bonusAI(b.lv),kaliS:1.16,jaga:pasukanJaga(),bonusJ:{...bonusku(),tembok:S.b.tembok*2},gerbang:S.gp,kuat:kuatTembok(S.b.tembok,b.lv),heroJ:heroRumah().slice(0,4).map(h=>({h,...S.hero[h]}))});L.gpLama=S.gp;return L}
  const L=buatLaga({...siapSerang(b.u,q),id:b.id});/* permainan dibuka lagi di tengah laga: squad susulan ikut kembali */for(const o of S.bar)if(o.ikut===b.id)susulan(L,o.u,bonusku());return L}
 /* maju mengikuti jam kerajaan. Kalau layar laga terbuka, layar itu yang memajukan */
 function tickLaga(t){for(const id in LAGA)if(!S.bar.some(b=>b.id==id&&b.fase==='kepung'))delete LAGA[id];
