@@ -72,6 +72,8 @@ function didarat(x,y,tepi=0){let c=false;for(let i=0,j=PANTAI.length-1;i<PANTAI.
  if(!c||!tepi)return c;return GARIS_DEKAT(x,y)>tepi}
 const GARIS_DEKAT=(x,y)=>{let m=1e9;for(const [a,b] of PANTAI){const d=Math.hypot(a-x,b-y);if(d<m)m=d}return m};
 const GUNUNG=[['Salak',106.72,-6.74,3,.6],['Gede',107.06,-6.85,1,.72],['Papandayan',107.72,-7.22,2,.7],['Ciremai',108.42,-6.98,1,.8],['Slamet',108.93,-7.2,1,.95],['Merapi',110.86,-7.42,0,.95],['Muria',110.88,-6.68,2,.6],['Lawu',111.2,-7.62,1,.85],['Wilis',111.72,-7.86,3,.65],['Kelud',112.3,-8.1,2,.65],['Semeru',113.05,-8.08,1,1],['Argopuro',113.6,-7.98,3,.7],['Raung',114.02,-8.12,0,.85]].map(([n,o,l,g,k])=>{const [x,y]=lonlat(o,l);return{n,x,y,g,k:k*1.5}});
+/* kaki gunung berbentuk elips; p menambah jarak untuk benda yang lebar seperti kastil */
+const RG=330,diGunung=(x,y,p=0)=>GUNUNG.some(g=>{const X=Math.abs(g.x-x),Y=g.y-y;if(Math.hypot(X,Y/.56)<RG*g.k+p)return true;/* daerah di belakang yang tertutup puncaknya */const t=Y/((g.g===2?270:375)*g.k+p*.45);return p>=0&&t>0&&t<1&&X<RG*g.k*Math.pow(1-t,1.25)+p*.62});
 const WIL=[
  {n:'Banten',p:[106.02,-6.36],c:'#c4432f',raja:'Sultan Banten',ad:['Tirtayasa','Lebak','Pandeglang','Serang','Anyer','Caringin'],b:'emas'},
  {n:'Pajajaran',p:[107.3,-6.55],c:'#2f7a4a',raja:'Prabu Pajajaran',ad:['Pakuan','Sumedang Larang','Cianjur','Karawang','Purwakarta','Tanjungsari'],b:'beras'},

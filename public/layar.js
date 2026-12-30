@@ -189,7 +189,7 @@ const TOMBOL={
  jabat(id,q){const m=AKSI.jabat(id,q);if(m)return pesan(m);panel('jabatan');hud();simpan()},
  wil(i){UI.ri=+i;ketWil();for(const b of $('wil').children)b.classList.toggle('on',b.dataset.a==='wil:'+i)},
  mulai(){if(UI.adaSimpan&&!UI.yakin){UI.yakin=1;$('mulai').textContent='Ketuk lagi: kerajaan lama akan diganti';return}mainBaru($('nama').value.trim()||'Raden Wijaya',UI.ri??2);masuk();simpan();setTimeout(()=>pesan('Shield pemula aktif 1 jam. Ikuti 🎯 misi di atas untuk mulai.'),700)},
- lanjut(){if(muat()){masuk();if(S.pindahan){delete S.pindahan;setTimeout(()=>pesan('🗺️ Pulau Jawa sekarang jauh lebih luas! Kastil dan pasukanmu sudah dipindahkan ke peta baru.'),900)}const l=(kini()-S.t)/1000;detak();if(l>90)pesan('Selama kamu pergi ('+dtk(l)+'), lumbung terus terisi.')}}};
+ lanjut(){if(muat()){masuk();if(S.turun){delete S.turun;setTimeout(()=>pesan('⛰️ Gunung sekarang lebih besar. Kastilmu dipindahkan dari lerengnya ke tanah datar terdekat.'),1200)}if(S.pindahan){delete S.pindahan;setTimeout(()=>pesan('🗺️ Pulau Jawa sekarang jauh lebih luas! Kastil dan pasukanmu sudah dipindahkan ke peta baru.'),900)}const l=(kini()-S.t)/1000;detak();if(l>90)pesan('Selama kamu pergi ('+dtk(l)+'), lumbung terus terisi.')}}};
 /* HUD digambar ulang beberapa kali per detik, jadi ketukan dicatat dari tekan sampai lepas, bukan dari elemen yang mungkin sudah diganti */
 let tekan=null,ketukT=-1e9;
 addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-a]');tekan=b&&e.button===0?{a:b.dataset.a,id:e.pointerId,x:e.clientX,y:e.clientY}:null},true);
