@@ -385,7 +385,7 @@ const hargaTambal=()=>{const v=Math.round(25*Math.pow(1.5,S.b.tembok))*5;return{
 const hargaObat=()=>{const o={beras:0,kayu:0};for(const j of JENIS)S.luka[j].forEach((v,t)=>{o.beras+=Math.ceil(v*3*[1,2,4,8,15][t]);o.kayu+=Math.ceil(v*1.5*[1,2,4,8,15][t])});return o};
 /* cari sasaran terdekat; kalau tidak ada yang selevel, munculkan di sekitar kastil */
 function cari(j,lv){const c=S.titik.filter(o=>o.j===j&&o.lv===lv&&!S.bar.some(b=>b.ke===o.id)).sort((a,b)=>jarak(a,S)-jarak(b,S));return c[0]&&jarak(c[0],S)<2400?c[0]:titikBaru(j,lv,[S.x,S.y],780)}
-function simpan(){try{localStorage.setItem(KUNCI,JSON.stringify(S))}catch(e){}}
+function simpan(){if(!S||S.contoh)return;/* kerajaan contoh di layar awal tidak pernah disimpan */try{localStorage.setItem(KUNCI,JSON.stringify(S))}catch(e){}}
 /* simpanan versi pertama dipindah ke pulau yang lebih besar; pasukan di luar dipulangkan */
 function naikVersi(){const t=kini(),k=SKALA;for(const b of S.bar)if(!b.musuh){for(const u of b.u)u.p.forEach((v,x)=>S.pas[HERO[u.h].t][x]+=v);dapat(b.muat||{})}S.bar=[];
  S.x*=k;S.y*=k;delete S.lompat;for(const o of [...S.kota,...S.titik]){o.x*=k;o.y*=k;delete o.lompat}

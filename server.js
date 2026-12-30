@@ -60,6 +60,9 @@ const server = createServer((req, res) => {
   }
   if (path === "/api/health") return send(req, res, 200, text, "ok");
 
+  // The game used to live under /baru/; old links and home screen icons still work.
+  if (path === "/baru" || path.startsWith("/baru/")) return send(req, res, 302, { ...text, Location: "/" }, "Moved");
+
   const file = files.get(path);
   if (!file) return send(req, res, 404, text, "Not found");
 

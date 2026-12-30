@@ -2,8 +2,8 @@
 
 Game strategi di browser, disajikan oleh `server.js` (Node, tanpa dependency).
 
-- **Lawan AI**: `public/index.html`, jalan sepenuhnya di browser.
-- **Main bareng**: room sampai 9 pemain (`public/room.js` + `relay.js`). Simulasi jalan di browser pembuat room, server hanya meneruskan pesan lewat WebSocket di `/ws`.
+- **Perang Tanah Jawa** (halaman utama): `public/index.html` beserta `data.js`, `inti.js`, `gambar.js`, `layar.js`, jalan sepenuhnya di browser.
+- **Versi klasik**: `public/klasik/index.html`, disimpan di `/klasik/` tanpa tautan dari halaman utama. Room sampai 9 pemain (`public/room.js` + `relay.js`). Simulasi jalan di browser pembuat room, server hanya meneruskan pesan lewat WebSocket di `/ws`.
 
 ## Jalankan di lokal
 
@@ -27,7 +27,9 @@ Kalau host menutup tab, room berakhir.
 
 Save game tersimpan di browser pemain (localStorage), bukan di server. Ganti domain atau browser berarti save tidak ikut.
 
-## Versi baru: Perang Tanah Jawa (`public/baru/`)
+## Perang Tanah Jawa (`public/`)
+
+Alamat lama `/baru/` dialihkan ke `/`.
 
 Gaya perang kerajaan: dalam kastil dan luar kastil, squad 4 hero, pasukan T1-T5, riset, shield, teleport, kemah, pengintai, dan perebutan Bastion.
 
