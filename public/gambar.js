@@ -1,13 +1,20 @@
 /* ---------- semua yang digambar di kanvas ---------- */
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
-const AT=new Image();AT.src='aset.webp';
+/* mutu gambar: 'auto' memilih mode hemat untuk HP lama (memori kecil atau prosesor lambat) */
+let mutu='auto',pernahLambat=false;try{mutu=localStorage.getItem('babad-mutu')||'auto';pernahLambat=localStorage.getItem('babad-lambat')==='1'}catch(e){}
+const HEMAT=mutu==='hemat'||mutu!=='penuh'&&(pernahLambat||(navigator.deviceMemory||8)<=3||(()=>{/* adu cepat singkat: komputer sekitar 6 ms, HP lama jauh di atas 26 ms */let x=0;const A=new Float32Array(4096),t=performance.now();for(let i=0;i<4e6;i++){const o=i&4095;A[o]=A[o]*.7+Math.sqrt(i)*.3;x+=A[o]>300?1:0}window._cepat=[performance.now()-t,x];return _cepat[0]>26})());
+/* atlas diunduh dengan kemajuan lalu dibuka di luar utas utama, supaya layar tidak membeku */
+let AT=null,ATS=false,muatF=0;const ATLAS=HEMAT?ASET_HEMAT:ASET_PENUH;if(HEMAT)for(const k in ASET)ASET[k]=ASET[k].map(v=>v*SK_HEMAT);
+async function muatAtlas(){for(let n=0;n<4;n++)try{const r=await fetch(ATLAS.f);if(!r.ok)throw 0;let b;if(r.body?.getReader){const q=r.body.getReader(),L=[];let m=0;for(;;){const {done,value}=await q.read();if(done)break;L.push(value);m+=value.length;muatF=Math.min(.98,m/ATLAS.b)}b=new Blob(L,{type:'image/webp'})}else b=await r.blob();
+  try{AT=await createImageBitmap(b)}catch(e){const i=new Image();i.src=URL.createObjectURL(b);await(i.decode?i.decode():new Promise(o=>i.onload=o));AT=i}ATS=true;muatF=1;return}catch(e){muatF=0;await new Promise(o=>setTimeout(o,900*(n+1)))}muatF=-1}
 let vw=0,vh=0,DPR=1,jam=0;
 const TAU=Math.PI*2;
-function ukur(){DPR=Math.min(2,devicePixelRatio||1);vw=innerWidth;vh=innerHeight;cv.width=vw*DPR;cv.height=vh*DPR}
+let DPRmaks=HEMAT?1.25:2;
+function ukur(){DPR=Math.min(DPRmaks,devicePixelRatio||1);vw=innerWidth;vh=innerHeight;cv.width=vw*DPR;cv.height=vh*DPR}
 addEventListener('resize',ukur);ukur();
 const kanvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c};
 const acakTetap=s=>()=>(s=(s*16807)%2147483647)/2147483647;
-function spr(c,n,x,y,k=1,balik){const a=ASET[n];if(!a)return;const f=k/a[6];if(balik){c.save();c.translate(x,y);c.scale(-1,1);c.drawImage(AT,a[0],a[1],a[2],a[3],-a[4]*f,-a[5]*f,a[2]*f,a[3]*f);c.restore()}else c.drawImage(AT,a[0],a[1],a[2],a[3],x-a[4]*f,y-a[5]*f,a[2]*f,a[3]*f)}
+function spr(c,n,x,y,k=1,balik){const a=ASET[n];if(!a||!AT)return;const f=k/a[6];if(balik){c.save();c.translate(x,y);c.scale(-1,1);c.drawImage(AT,a[0],a[1],a[2],a[3],-a[4]*f,-a[5]*f,a[2]*f,a[3]*f);c.restore()}else c.drawImage(AT,a[0],a[1],a[2],a[3],x-a[4]*f,y-a[5]*f,a[2]*f,a[3]*f)}
 const oval=(c,w,x,y,a,b)=>{c.fillStyle=w;c.beginPath();c.ellipse(x,y,a,b,0,0,TAU);c.fill()};
 const segi=(c,w,p)=>{c.fillStyle=w;c.beginPath();p.forEach((q,i)=>i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]));c.closePath();c.fill()};
 function kotakBulat(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -97,9 +104,9 @@ function batuBata(c,p,q,h,gaya,luar=1){/* tembok dari p ke q setinggi h, lengkap
  for(const [z,w] of [[h+tebal-2,.86],[h-1,1]]){const g2=Math.round(d/30);for(let i=0;i<g2;i++){const a=(i+.18)/g2,b=(i+.72)/g2;segi(c,W[w===1?0:2],[m(a,z),m(b,z),m(b,z+10*w),m(a,z+10*w)]);segi(c,W[3],[m(a,z+10*w),m(b,z+10*w),m(b,z+13*w),m(a,z+13*w)])}}
  /* pilar penyangga */
  const k=Math.max(1,Math.round(d/150));for(let i=1;i<k;i++){const [x,y]=m(i/k,0);c.fillStyle=W[2];c.fillRect(x-8,y-h-8,16,h+11);c.fillStyle=W[0];c.fillRect(x-7,y-h-8,11,h+9);c.fillStyle=W[3];c.fillRect(x-10,y-h-14,20,7);c.fillStyle='#d8a93c';c.fillRect(x-3,y-h-20,6,6)}}
-const SK=1.25,LX=1180,LY=900;
-function latarKastil(){
- const gy=S.b.tembok>=10?2:S.b.tembok>=4?1:0,k=gy+'-'+era(S.b.keraton);if(k===latarK)return latar;latarK=k;
+const SK=HEMAT?.8:1.25,LX=1180,LY=900;
+function latarKastil(bd=S.b){
+ const gy=bd.tembok>=10?2:bd.tembok>=4?1:0,k=gy+'-'+era(bd.keraton);if(k===latarK)return latar;latarK=k;
  const bl=()=>{const c=kanvas(LX*2*SK,LY*2*SK),x=c.getContext('2d');x.scale(SK,SK);x.translate(LX,LY);return[c,x]},[A,a]=bl(),[B,b]=bl(),r=acakTetap(31);
  /* lembah di sekeliling */
  /* lembah: warna dari noise supaya padang tidak rata, dengan petak bunga dan semak */
@@ -148,13 +155,13 @@ function latarKastil(){
  latar={A,B,P,h};
  /* pohon di luar parit */
  latar.pohon=[];for(let i=0;i<210;i++){const X=(r()-.5)*2300,Y=(r()-.5)*1650;if(Math.abs(X)/CW+Math.abs(Y)/CH<6.9||X>330&&Math.abs(Y-X*CH/CW)<115&&Y>0)continue;{const a=(Y/CH+3+X/CW)/2,b=(Y/CH+3-X/CW)/2;if(a>4.4&&a<7.3&&b>-1.6&&b<4.6||b>4.4&&b<7.2&&a>-.8&&a<4.6)continue}latar.pohon.push([['alam1_2','alam1_0','alam11_0','alam10_0','alam9_0','alam1_2'][i%6],X,Y,.85+r()*.4])}latar.pohon.sort((p,q)=>p[2]-q[2]);
- for(const [n,X,Y,s] of latar.pohon)if(AT.complete)spr(a,n,X,Y,s);if(!AT.complete)latarK='';
+ for(const [n,X,Y,s] of latar.pohon)spr(a,n,X,Y,s);if(!ATS)latarK='';
  return latar}
 /* gambar dipaskan ke lebar yang sama, jadi tiap level beda bentuk tapi ukurannya tetap rapi */
 const pas=(n,w)=>w/(ASET[n][2]/ASET[n][6]);
 const G1=(n,l,w=158,dx=0,dy=0)=>[n,dx,dy,pas(n,w*(1+Math.min(l,15)*.006))];
 const GEDUNG={
- keraton:l=>[G1('ker'+S.ri+'_'+era(l),l,l>=9?306:l>=4?300:292,0,-4)],alun:()=>[],tembok:()=>[['x_gapura',0,0,.95]],
+ keraton:l=>[G1('ker'+S.ri+'_'+era(l),l,l>=9?306:l>=4?300:292,0,-4)],alun:()=>[],tembok:()=>[],
  candi:l=>[G1(l>=8?'stupa1':'prasada1',l,176)],lumbung:l=>[G1(l>=6?'lumbung3':'lumbung1',l,150)],istal:l=>[G1('kandang1',l,166)],
  barak:l=>[G1('barak'+(l>=10?5:l>=5?3:1),l,l>=5?176:164)],padepokan:l=>[G1('x_pendopo',l,170)],tabib:l=>[G1('rumah'+(l>=8?3:l>=4?2:1),l,162)],
  panahan:l=>[G1(l>=6?'pos3':'pos1',l,154)],bengkel:l=>[G1('penjara1',l,150,-8,-8),['u_a_lontar_0',36,30,1.05],...(l>=6?[['u_a_cetbang_0',-46,36,1.05]]:[])],
@@ -219,7 +226,7 @@ function gambarKastil(){
  for(let i=0;i<n;i++){const o=jalanOrang[i],p=(jam*o.l+o.s)%1,q=p<.5?p*2:2-p*2,v=-.7+q*4.3,[a,b]=o.r===0?[.5,v]:o.r===1?[2.5,v]:o.r===2?[v,.5]:[v,2.5],[x,y]=kpos(a,b),maju=p<.5,kanan=o.r<2?!maju:maju;it.push([y,()=>spr(g,'u_a_'+o.j+'_'+(Math.floor(jam*12+i)%8),x,y,.62,!kanan)])}
  for(const [i,p] of [[0,L.P[0]],[1,L.P[1]],[3,L.P[3]]])it.push([p[1]-4,()=>spr(g,S.b.tembok>=5?'menara3':'menara1',p[0],p[1]-6,1.15)]);
  it.sort((a,b)=>a[0]-b[0]);const depan=kpos(3.9,3.9)[1];for(const q of it)q[1]();
- g.drawImage(L.B,-LX,-LY,LX*2,LY*2);{const [x,y]=kpos(4.02,1.5);spr(g,'x_gapura',x,y,1.02);if(!serang&&S.asap>t)asap(x,y-20,Math.min(1,(S.asap-t)/2e4),1.1)}spr(g,S.b.tembok>=5?'menara3':'menara1',L.P[2][0],L.P[2][1]-4,1.2);
+ g.drawImage(L.B,-LX,-LY,LX*2,LY*2);{const [x,y]=kpos(4.02,1.5);gapura(g,x,y,.86,'kastil',serang?S.gp<.5?2:1:0);if(!serang&&S.asap>t)asap(x,y-20,Math.min(1,(S.asap-t)/2e4),1.1)}spr(g,S.b.tembok>=5?'menara3':'menara1',L.P[2][0],L.P[2][1]-4,1.2);
  luar.sort((a,b)=>a[0]-b[0]);for(const q of luar)q[1]();
 suasana();if(serang)gempurDalam(serang);
  else for(const id in LETAK){const [x,y]=lencanaDi(id),an=S.antri.some(q=>q.b===id),siap=!an&&S.antri.length<2&&bisaNaik(id);lencanaLv(g,x,y,S.b[id],siap,an)}
@@ -275,7 +282,7 @@ function batuApi(x0,y0,x1,y1,seed,tinggi=120,laju=.55){const q=(jam*laju+seed)%1
 function anakPanah(x0,y0,x1,y1,seed){const f=(jam*1.1+seed)%1.35;if(f>1)return;const p=u=>[x0+(x1-x0)*u,y0+(y1-y0)*u-Math.sin(u*Math.PI)*46],[a,b]=p(f),[c,d]=p(Math.min(1,f+.05)),r=Math.atan2(d-b,c-a);g.strokeStyle='#3a2210';g.lineWidth=2;g.beginPath();g.moveTo(a-Math.cos(r)*12,b-Math.sin(r)*12);g.lineTo(a,b);g.stroke();oval(g,'#eef3f6',a,b,2,2)}
 
 /* ---------- luar kastil: pulau Jawa ---------- */
-let bumi=null;const BK=11;
+let bumi=null;const BK=HEMAT?17:11;
 function buatBumi(){
  const w=DW/BK|0,h=DH/BK|0,c=kanvas(w,h),x=c.getContext('2d'),kecil=kanvas(w/14,h/14),q=kecil.getContext('2d');
  q.scale(1/(BK*14),1/(BK*14));q.fillStyle='#fff';q.beginPath();PANTAI.forEach((p,i)=>i?q.lineTo(...p):q.moveTo(...p));q.fill();
@@ -314,7 +321,7 @@ function citraKastil(w,h){const kunci=w+'-'+h;if(citraK[kunci])return citraK[kun
  tembok(P[3],P[0]);tembok(P[0],P[1]);if(h>=1)menara(P[0]);
  if(h>=1){spr(q,'rumah'+(h>=3?3:h>=2?2:1),-78,-10,pas('rumah1',44));spr(q,'rumah'+(h>=3?3:h>=2?2:1),78,-10,pas('rumah1',44))}if(h>=2){spr(q,h>=4?'stupa1':'prasada1',0,-38,pas('prasada1',46));spr(q,'lumbung1',-44,18,pas('lumbung1',32));spr(q,'barak1',50,18,pas('barak1',42))}
  const kr='ker'+w+'_'+(h>=3?2:h>=1?1:0);spr(q,kr,0,h>=2?2:4,pas(kr,[118,124,128,134,140][h]));if(h>=1){menara(P[3]);menara(P[1])}
- const m=t=>[P[2][0]+(P[1][0]-P[2][0])*t,P[2][1]+(P[1][1]-P[2][1])*t];tembok(P[3],P[2]);tembok(P[2],m(.4));tembok(m(.62),P[1]);if(h>=1)menara(P[2],1.05);const [gx,gy]=m(.51);if(h>=2)spr(q,'x_gapura',gx,gy+1,pas('x_gapura',[0,0,40,44,48][h]));else{q.fillStyle='#4a2f16';q.fillRect(gx-13,gy-22,4,26);q.fillRect(gx+9,gy-22,4,22);q.fillRect(gx-16,gy-25,32,5)}
+ const m=t=>[P[2][0]+(P[1][0]-P[2][0])*t,P[2][1]+(P[1][1]-P[2][1])*t];tembok(P[3],P[2]);tembok(P[2],m(.4));tembok(m(.62),P[1]);if(h>=1)menara(P[2],1.05);const [gx,gy]=m(.51);if(h>=2)gapura(q,gx,gy,[0,0,.25,.27,.3][h],'peta');else{q.fillStyle='#4a2f16';q.fillRect(gx-13,gy-22,4,26);q.fillRect(gx+9,gy-22,4,22);q.fillRect(gx-16,gy-25,32,5)}
  if(h>=4)for(const p of [P[1],P[3],P[2],P[0]]){q.fillStyle='#e0b050';q.beginPath();q.arc(p[0],p[1]-64,3,0,TAU);q.fill()}
  return citraK[kunci]=c}
 const besarK=l=>1+tahapK(l)*.03;
@@ -395,16 +402,16 @@ function batuJalan(a,t,lebar,r,o={}){
 function rumputKecil(a,x,y,r){a.lineCap='round';for(let i=0;i<4;i++){a.strokeStyle=['#4f7a2c','#6d9a3c','#8bb04e'][i%3];a.lineWidth=1.3;a.beginPath();a.moveTo(x+i*1.6-2,y);a.lineTo(x+(i-1.5)*3.2,y-4-r()*5);a.stroke()}}
 function batuKali(a,x,y,s,r){oval(a,'#0f2a3044',x+s*.15,y+s*.28,s*1.15,s*.55);const c=r()<.5?['#6d6a62','#8d8a80','#b4b0a3']:['#675f52','#8a8070','#b1a68f'];oval(a,c[0],x,y,s,s*.62);oval(a,c[1],x-s*.08,y-s*.12,s*.84,s*.46);oval(a,c[2],x-s*.25,y-s*.25,s*.4,s*.17);if(r()<.4)oval(a,'#5f8a3a99',x+s*.2,y-s*.2,s*.45,s*.2)}
 function alang(a,x,y,r){for(let i=0;i<9;i++){const h=16+r()*20,b=(r()-.5)*13,X=x+(i-4)*2.6;a.strokeStyle=['#47702c','#6a9238','#8fae4c'][i%3];a.lineWidth=2;a.beginPath();a.moveTo(X,y+(r()-.5)*4);a.quadraticCurveTo(X+b*.3,y-h*.6,X+b,y-h);a.stroke();if(i%4===1)oval(a,'#7a4d26',X+b,y-h-2,1.9,4.6)}}
-function buatKawasan(){if(kawasan)return;const r=acakTetap(4242),RX=1440,RY=760,A=kanvas(RX*2,RY*2),a=A.getContext('2d'),ox=RX-BASTION.x,oy=RY-BASTION.y,X0=RX,Y0=RY+21;
+function buatKawasan(){if(kawasan)return;const r=acakTetap(4242),RX=1440,RY=760,KA=HEMAT?.62:1,A=kanvas(RX*2*KA,RY*2*KA),a=(A.getContext('2d')),ox=RX-BASTION.x,oy=RY-BASTION.y,X0=RX,Y0=RY+21;a.scale(KA,KA);
  /* tanah yang sering diinjak di sekitar bastion kecil */
  for(const b of BAS.slice(1)){const X=b.x+ox,Y=b.y+oy+16;for(let i=0;i<70;i++){const q=r()*TAU,k=Math.sqrt(r());oval(a,['#b0935c38','#a5894f3a','#c4a86c30'][i%3],X+Math.cos(q)*205*k,Y+Math.sin(q)*118*k,34+r()*46,18+r()*24)}for(let i=0;i<120;i++){const q=r()*TAU,k=.55+r()*.5,x=X+Math.cos(q)*225*k,y=Y+Math.sin(q)*130*k;if(i%3)rumputKecil(a,x,y,r);else oval(a,['#8b8272','#a39a89'][i%2],x,y,2+r()*3,1.2+r()*1.6)}}
  for(const j of JALAN_BAS)batuJalan(a,j.map(p=>[p[0]+ox,p[1]+oy]),64,r);
  /* danau: warna mengikuti kedalaman, dasar pasir terlihat di tepi */
- const w=880,h=540,c=kanvas(w,h),x=c.getContext('2d'),M=x.createImageData(w,h),d=M.data,S0=[[232,214,165],[196,168,112],[150,190,160],[74,160,165],[34,116,140],[17,78,108],[12,62,92]],H0=[-30,-2,3,20,52,95,140];
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=(i-w/2)*2,Y=(j-h/2)*2,q=Math.atan2(Y/LK[1],X/LK[0]),q2=Math.atan2(Y/PK[1],X/PK[0]),R=Math.hypot(X,Y),e1=Math.hypot(X/LK[0],Y/LK[1])/TEPI_L(q),e2=Math.hypot(X/PK[0],Y/PK[1])/TEPI_P(q2),n=awan(X/62+50,Y/38+50),D1=e1?(1/e1-1)*R:999,D2=e2?(1-1/e2)*R:-999;let t=Math.min(D1,D2);const o=(j*w+i)*4;
+ const sk=HEMAT?4:2,w=1760/sk,h=1080/sk,c=kanvas(w,h),x=c.getContext('2d'),M=x.createImageData(w,h),d=M.data,S0=[[232,214,165],[196,168,112],[150,190,160],[74,160,165],[34,116,140],[17,78,108],[12,62,92]],H0=[-30,-2,3,20,52,95,140];
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const X=(i-w/2)*sk,Y=(j-h/2)*sk,q=Math.atan2(Y/LK[1],X/LK[0]),q2=Math.atan2(Y/PK[1],X/PK[0]),R=Math.hypot(X,Y),e1=Math.hypot(X/LK[0],Y/LK[1])/TEPI_L(q),e2=Math.hypot(X/PK[0],Y/PK[1])/TEPI_P(q2),n=awan(X/62+50,Y/38+50),D1=e1?(1/e1-1)*R:999,D2=e2?(1-1/e2)*R:-999;let t=Math.min(D1,D2);const o=(j*w+i)*4;
   if(t<-52)continue;let al=1;if(t<-22)al=jepit((t+22+(n-.35)*46)/12+.6,0,1);if(t>0)t=Math.max(.5,t+(n-.5)*34*Math.min(1,t/26));let k=0;while(k<H0.length-2&&t>H0[k+1])k++;const f=jepit((t-H0[k])/(H0[k+1]-H0[k]),0,1),P=S0[k],Q=S0[k+1],l=t>0?(awan(X/26,Y/15+30)-.5)*(t<45?34:16):(bising(X/5,Y/4)-.5)*22+(n-.5)*26;
   d[o]=P[0]+(Q[0]-P[0])*f+l;d[o+1]=P[1]+(Q[1]-P[1])*f+l;d[o+2]=P[2]+(Q[2]-P[2])*f+l;d[o+3]=al*255}
- x.putImageData(M,0,0);a.imageSmoothingQuality='high';a.drawImage(c,X0-w,Y0-h,w*2,h*2);
+ x.putImageData(M,0,0);a.imageSmoothingQuality='high';a.drawImage(c,X0-880,Y0-540,1760,1080);
  /* pulau bastion: rumput, gelanggang tanah tempat bertempur, dan jalan ke pelataran */
  const lk=(rx,ry,T)=>{const p=new Path2D();for(let i=0;i<=120;i++){const q=i/120*TAU,k=T?T(q):1;p[i?'lineTo':'moveTo'](X0+Math.cos(q)*rx*k,Y0+Math.sin(q)*ry*k)}p.closePath();return p};
  a.save();a.clip(lk(PK[0]-34,PK[1]-24,q=>TEPI_P(q)+Math.sin(q*31)*.006+Math.sin(q*53)*.005));a.fillStyle='#6b9140';a.fillRect(X0-600,Y0-320,1200,640);for(let i=0;i<150;i++)oval(a,['#7ea54a55','#54782f55','#93b05a44'][i%3],X0+(r()-.5)*1100,Y0+(r()-.5)*560,24+r()*60,10+r()*24);a.fillStyle=pola(a,RUMPUT);a.fillRect(X0-600,Y0-320,1200,640);
@@ -414,7 +421,7 @@ function buatKawasan(){if(kawasan)return;const r=acakTetap(4242),RX=1440,RY=760,
  for(const [s,t] of [[-1,-1],[1,-1],[1,1],[-1,1]])batuJalan(a,[0,.5,1].map(f=>[X0+s*(230+f*150),Y0+t*(110+f*98)]),62,r,{kol:5});
  batuJalan(a,[0,.5,1].map(f=>[X0,Y0+f*95+150]),84,r,{kol:6});
  /* lapisan atas: jembatan, batu kali, dan alang-alang */
- const K=1.25,BX=880,BY=540,B=kanvas(BX*2*K,BY*2*K),b=B.getContext('2d');b.scale(K,K);b.translate(BX,BY);
+ const K=HEMAT?.75:1.25,BX=880,BY=540,B=kanvas(BX*2*K,BY*2*K),b=B.getContext('2d');b.scale(K,K);b.translate(BX,BY);
  const tepi=[];for(let i=0;i<120;i++){const q=r()*TAU,dl=i%3===0,R=dl?PK:LK,T=dl?TEPI_P(q)+.012+r()*.022:TEPI_L(q)-.008-r()*.022,X=Math.cos(q)*R[0]*T,Y=Math.sin(q)*R[1]*T;if(Math.abs(Math.abs(X)*.565-Math.abs(Y))<72)continue;tepi.push([X,Y,r()])}
  for(let i=0;i<90;i++){const q=r()*TAU,T=TEPI_L(q)+.008+r()*.025;tepi.push([Math.cos(q)*LK[0]*T,Math.sin(q)*LK[1]*T,2])}
  tepi.sort((p,q)=>p[1]-q[1]);const batas=(X,Y)=>Math.abs(Math.abs(X)*.565-Math.abs(Y))<56;
@@ -433,7 +440,7 @@ function jembatan(b,s,t,r){const P0=[s*340,t*188],P1=[s*622,t*350],lb=66,n=16,na
  /* lantai */batuJalan(b,F.map(f=>ti(f,0)),lb,r,{rapi:1,kol:5,h:14,w:['#b1a797','#bfb5a4','#a0968a','#b6a98f','#c8bfae']});
  /* pagar dan tugu */const pagar=u=>{const T=11;segi(b,'#6b6357',[...F.map(f=>ti(f,u)),...F.slice().reverse().map(f=>ti(f,u,T))]);b.lineWidth=4.5;b.strokeStyle='#c3b9a7';b.beginPath();F.forEach((f,i)=>b[i?'lineTo':'moveTo'](...ti(f,u,T)));b.stroke();b.lineWidth=1.2;b.strokeStyle='#3d362c88';b.beginPath();F.forEach((f,i)=>{const p=ti(f,u,T);b[i?'lineTo':'moveTo'](p[0],p[1]+3)});b.stroke();for(let i=1;i<8;i++){const [x,y]=ti(i/8,u);b.fillStyle='#8d8476';b.fillRect(x-3.5,y-17,7,18);b.fillStyle='#d2c8b5';b.fillRect(x-4.5,y-20,9,4);b.fillStyle='#4c443a55';b.fillRect(x+1,y-16,2.5,17)}};
  pagar(-lb/2);pagar(lb/2);for(const f of [0,1])for(const u of [-lb/2,lb/2].sort((p,q)=>p-q)){const [x,y]=ti(f,u);oval(b,'#0004',x+3,y+3,14,6);for(const [w,h,z,c] of [[22,8,0,'#6f675a'],[17,20,8,'#8f8677'],[21,5,28,'#b6ac9a'],[13,6,33,'#8f8677']]){b.fillStyle=c;b.fillRect(x-w/2,y+3-z-h,w,h);b.fillStyle='#0002';b.fillRect(x+w*.12,y+3-z-h,w*.38,h);b.fillStyle='#fff3';b.fillRect(x-w/2,y+3-z-h,w,1.4)}}}
-function danau(z){const w=kawasan,{x,y}=BASTION,Y=y+21;g.drawImage(w.A,x-w.RX,y-w.RY);g.save();g.translate(x,Y);
+function danau(z){const w=kawasan,{x,y}=BASTION,Y=y+21;g.drawImage(w.A,x-w.RX,y-w.RY,w.RX*2,w.RY*2);g.save();g.translate(x,Y);
  if(z>.22){g.save();g.clip(w.air,'evenodd');kilauAir(-LK[0]-40,-LK[1]-30,LK[0]+40,LK[1]+30,.62,.3);
   /* ombak kecil merayap ke kedua tepi */for(let i=0;i<3;i++){const f=(jam*.13+i/3)%1,s=Math.sin(f*Math.PI);g.strokeStyle=`rgba(236,252,250,${.55*s})`;g.lineWidth=3.4-f*1.4;for(const [p,k] of [[w.luar,1-.05*(1-f)],[w.dalam,1+.07*(1-f)]]){g.save();g.scale(k,k);g.setLineDash([90,16,46,30]);g.lineDashOffset=i*57;g.stroke(p);g.restore()}}
   g.strokeStyle='#f4fffbaa';g.lineWidth=5+Math.sin(jam*1.5)*1.6;g.stroke(w.luar);g.stroke(w.dalam);
@@ -452,7 +459,7 @@ function gambarBastion(t){const B=S.bst[0],{x,y}=BASTION,buka=perangBas(B),r=B.f
  spr(g,'menara3',x,y-116,.7);panji(x-92,y-66,wr,.9);panji(x+92,y-66,wr,.9,2);spr(g,'menara3',x-168,y-30,.7);spr(g,'menara3',x+168,y-30,.7);spr(g,'stupa1',x,y-44,1.02);
  for(const [a,b] of [[-112,2],[112,2],[-58,30],[58,30]]){g.fillStyle='#4a443d';g.fillRect(x+a-6,y+b-14,12,14);g.fillStyle='#8c857b';g.fillRect(x+a-9,y+b-18,18,6);lidahApi(x+a,y+b-16,26,a*.01)}
  if(B.fase==='penjaga'||B.fase==='antri')barisPenjaga(x,y-20,138,58,B.fase==='antri'?1:B.pj/B.pjM,18,buka,milikKita(B));
- const gy=y+58;spr(g,'x_gapura',x,gy,.92);panji(x-52,gy+14,wr,.72,1);panji(x+56,gy+14,wr,.72,3);
+ const gy=y+58;gapura(g,x,gy,.72,'selatan',buka?r>.5?2:1:0);panji(x-52,gy+14,wr,.72,1);panji(x+56,gy+14,wr,.72,3);
  if(B.fase==='gapura')kobaran(x,gy,[[-34,-10,44],[30,-14,46],[-18,-52,42],[20,-60,40],[0,6,36],[-44,8,34],[44,10,36]].slice(0,2+Math.ceil(r*5)),1+r*.6,56);
  if(buka)tembakBas(BASTION,0,B,gy,150,110);lapisanPerang(BASTION,B,0,t)}
 function barisPenjaga(x,y,a,b,f,n,aktif,kita){for(let i=0;i<Math.ceil(n*f);i++){const A=(i+.5)/n*TAU,X=x+Math.cos(A)*a,Y=y+Math.sin(A)*b;if(Y<y-4&&Math.abs(X-x)<a*.72)continue;oval(g,'#0003',X,Y,10,4);spr(g,'u_'+(kita?'a':'c')+'_'+['pedang','tombak','panah'][i%3]+'_'+(aktif?8+Math.floor(jam*9+i*3)%8:0),X,Y,.62,Math.cos(A)<0)}}
@@ -462,7 +469,7 @@ function bastionKecil(o,t){const B=S.bst[o.i],{x,y}=o,buka=perangBas(B),wr=warna
  for(const d of [-1,1])spr(g,'menara3',x+d*94,y-14,.42);panji(x-56,y-26,wr,.62,1);panji(x+56,y-26,wr,.62,2);
  if(o.i===1){spr(g,'barak5',x,y-22,.92);lidahApi(x+34,y+6,26);lidahApi(x-36,y+4,24,.5)}else if(o.i===2){spr(g,'lumbung3',x-24,y-26,.78);spr(g,'lumbung3',x+34,y-14,.74)}else if(o.i===3){spr(g,'x_pendopo',x,y-24,.68);for(const [a,b] of [[-40,12],[38,14],[0,20]])spr(g,'alam2_0',x+a,y+b,.8)}else spr(g,'pos3',x,y-20,1.06);
  if(B.fase==='penjaga'||B.fase==='antri')barisPenjaga(x,y-6,82,36,B.fase==='antri'?1:B.pj/B.pjM,12,buka,milikKita(B));
- const gy=y+36;spr(g,'x_gapura',x,gy,.58);if(B.fase==='gapura')kobaran(x,gy,[[-22,-8,34],[20,-10,34],[0,-36,32],[0,5,28],[-28,6,26]].slice(0,2+Math.ceil(r*3)),1+r*.6,38);
+ const gy=y+36;gapura(g,x,gy,.46,'selatan',buka?r>.5?2:1:0);if(B.fase==='gapura')kobaran(x,gy,[[-22,-8,34],[20,-10,34],[0,-36,32],[0,5,28],[-28,6,26]].slice(0,2+Math.ceil(r*3)),1+r*.6,38);
  if(buka)tembakBas(o,o.i,B,gy,90,80);lapisanPerang(o,B,o.i,t)}
 /* yang bertarung melingkari pelataran; yang antri menunggu di luar */
 const tempatBas=(k,n,i=0,antri)=>{const o=BAS[i];if(antri){const a=(i?.18:.12)+k/Math.max(1,n)*TAU,[rx,ry]=i?[215,128]:[DANAU[0]+75,DANAU[1]+62];return[o.x+Math.cos(a)*rx,o.y+20+Math.sin(a)*ry]}const a=.35+k/Math.max(1,n)*TAU;return i?[o.x+Math.cos(a)*158,o.y+18+Math.sin(a)*88]:[o.x+Math.cos(a)*250,o.y+22+Math.sin(a)*122]};
@@ -559,7 +566,7 @@ function tanahPerang(){const k=vw+'x'+vh;if(P.k===k)return P.bg;P.k=k;const c=ka
  x.fillStyle=pola(x,PASIR);x.fillRect(0,0,vw,lb);x.globalAlpha=.55;x.fillStyle=pola(x,RUMPUT);x.fillRect(0,0,vw,lb);x.globalAlpha=1;
  const rg=x.createRadialGradient(vw/2,vh*.5,w*.2,vw/2,vh*.5,Math.max(vw,vh)*.72);rg.addColorStop(0,'#0000');rg.addColorStop(1,'#1a120888');x.fillStyle=rg;x.fillRect(0,0,vw,lb);x.restore();
  /* latar atas mengikuti lebar layar */
- const n=Math.max(5,Math.round(vw/120));for(let i=0;i<n;i++){const X=vw*(i+.5)/n;spr(x,['alam11_0','alam1_2','x_gapura','alam1_0','stupa1','alam1_2','alam10_0'][i%7],X,vh*.175-(i%2)*9,.62)}
+ const n=Math.max(5,Math.round(vw/120));for(let i=0;i<n;i++){const X=vw*(i+.5)/n;spr(x,['alam11_0','alam1_2','prasada1','alam1_0','stupa1','alam1_2','alam10_0'][i%7],X,vh*.175-(i%2)*9,.62)}
  x.fillStyle='#4c3626';x.fillRect(0,lb,vw,vh-lb);const W=['#9c5438','#ad6446','#8a4630','#a35c40'];for(let j=0;j<(vh-lb)/11;j++)for(let i=-1;i<vw/26+1;i++){x.fillStyle=W[(i*5+j*3+20)%4];x.fillRect(i*26+(j%2)*13,lb+18+j*11,24.6,9.6)}
  const bb=x.createLinearGradient(0,lb,0,vh);bb.addColorStop(0,'#0000');bb.addColorStop(1,'#0008');x.fillStyle=bb;x.fillRect(0,lb,vw,vh-lb);
  x.fillStyle='#77706a';x.fillRect(0,lb-6,vw,15);x.fillStyle='#a19a92';x.fillRect(0,lb-10,vw,8);for(let i=0;i<vw/20;i++)segi(x,i%2?'#6a625c':'#8c847c',[[i*20,lb+9],[i*20+20,lb+9],[i*20+10,lb+18]]);
